@@ -2,14 +2,14 @@
   "name": "Lịch Trình & Công Việc Cá Nhân",
   "short_name": "Lịch Trình",
   "description": "Ứng dụng quản lý công việc và lịch trình cá nhân phong cách Dark Glassmorphism",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#080B12",
   "theme_color": "#0B0F19",
   "lang": "vi",
   "icons": [
     {
-      "src": "/icon.svg",
+      "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
