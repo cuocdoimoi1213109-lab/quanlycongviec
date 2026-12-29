@@ -107,22 +107,29 @@ export const EisenhowerMatrix: React.FC<EisenhowerMatrixProps> = ({
                       <div key={task.id} className="flex items-start gap-2">
                         <button
                           type="button"
-                          onClick={() => onToggleTask(task.id)}
-                          className="w-4 h-4 mt-0.5 rounded-full flex items-center justify-center shrink-0 transition hover:scale-105"
-                          style={{
-                            border: `1.8px solid ${cfg.color}`,
-                            backgroundColor: task.completed ? cfg.color : 'transparent',
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleTask(task.id);
                           }}
+                          className="w-7 h-7 -m-1.5 flex items-center justify-center shrink-0"
                           aria-label="Đánh dấu hoàn thành"
                         >
-                          {task.completed && <Check className="w-2.5 h-2.5 text-white stroke-[3]" />}
+                          <span
+                            className="w-4 h-4 rounded-full flex items-center justify-center transition hover:scale-105"
+                            style={{
+                              border: `1.8px solid ${cfg.color}`,
+                              backgroundColor: task.completed ? cfg.color : 'transparent',
+                            }}
+                          >
+                            {task.completed && <Check className="w-2.5 h-2.5 text-white stroke-[3]" />}
+                          </span>
                         </button>
                         <button
                           type="button"
                           onClick={() => onEditTask(task)}
                           className="min-w-0 flex-1 text-left"
                         >
-                          <div className="text-[0.76rem] font-medium text-[#F5F5F7] leading-snug line-clamp-2">
+                          <div className="text-[0.76rem] font-medium text-[#F5F5F7] leading-snug truncate">
                             {task.title}
                           </div>
                           {meta && (

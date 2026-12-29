@@ -15,8 +15,8 @@ import {
 import {
   AppearanceSettings,
   CalendarEvent,
-  ScreenAspectRatioId,
   ScreenDisplayPresetId,
+  ScreenProfileId,
   ScreenTargetModeId,
   Task,
 } from '../types';
@@ -58,11 +58,11 @@ const PRESETS: { id: ScreenDisplayPresetId; label: string; desc: string }[] = [
   { id: 'daily_agenda', label: 'Hôm nay', desc: 'Tuần + Lịch trình ngày' },
 ];
 
-const RATIOS: { id: ScreenAspectRatioId; label: string; w: number; h: number }[] = [
-  { id: 'auto', label: 'Tự động', w: 390, h: 844 },
-  { id: '9:19.5', label: 'iPhone (9:19.5)', w: 390, h: 845 },
-  { id: '9:20', label: 'Android (9:20)', w: 390, h: 866 },
-  { id: '9:16', label: 'Gọn (9:16)', w: 390, h: 693 },
+const PROFILES: { id: ScreenProfileId; label: string; w: number; h: number; pixelRatio: number; resText: string }[] = [
+  { id: 'iphone_xs_max', label: 'XS Max', w: 414, h: 896, pixelRatio: 3, resText: '1242 × 2688 px' },
+  { id: 'auto', label: 'Tự động', w: 414, h: 896, pixelRatio: 3, resText: 'Tự động @3x' },
+  { id: 'android_tall', label: 'Android 20:9', w: 412, h: 915, pixelRatio: 3, resText: '1236 × 2745 px' },
+  { id: 'compact', label: 'Gọn 16:9', w: 414, h: 736, pixelRatio: 3, resText: '1242 × 2208 px' },
 ];
 
 export const PhoneScreenStudio: React.FC<PhoneScreenStudioProps> = ({
@@ -78,7 +78,6 @@ export const PhoneScreenStudio: React.FC<PhoneScreenStudioProps> = ({
   onEnterStandBy,
 }) => {
   const [activeTab, setActiveTab] = useState<'wallpaper' | 'standby' | 'pwa'>('wallpaper');
-  const [offsetY, setOffsetY] = useState<number>(0); // -10 to +10 (%)
   const [isExporting, setIsExporting] = useState(false);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -105,19 +104,30 @@ export const PhoneScreenStudio: React.FC<PhoneScreenStudioProps> = ({
   const lunarToday = getLunarDate(todayKey);
   const currentTime = getCurrentTimeHHmm();
 
-  const ratioObj = (() => {
-    if (appearance.screenAspectRatio === 'auto' && typeof window !== 'undefined') {
+  const profileObj = (() => {
+    if (appearance.screenProfile === 'auto' && typeof window !== 'undefined') {
       const ratio = window.innerHeight / Math.max(window.innerWidth, 1);
-      const clampedH = Math.round(390 * Math.min(2.3, Math.max(1.6, ratio)));
-      return { w: 390, h: clampedH };
+      const clampedH = Math.round(414 * Math.min(2.3, Math.max(1.6, ratio)));
+      return {
+        w: 414,
+        h: clampedH,
+        pixelRatio: 3,
+        resText: `${414 * 3} × ${clampedH * 3} px`,
+      };
     }
-    const found = RATIOS.find((r) => r.id === appearance.screenAspectRatio) || RATIOS[1];
-    return { w: found.w, h: found.h };
+    const found = PROFILES.find((p) => p.id === appearance.screenProfile) || PROFILES[0];
+    return found;
   })();
 
-  // Safe top padding: Lock Screen leaves ~30% for iOS/Android clock; Home Screen leaves ~12%
-  const baseTopPct = appearance.screenTargetMode === 'lock_screen' ? 30 : 12;
-  const computedTopPct = Math.max(4, Math.min(44, baseTopPct + offsetY));
+  // Safe top position for iPhone XS Max:
+  // Lock Screen reserves ~31% top (~278px on 896px = ~834px on 2688px) for Notch + iOS Clock
+  // Home Screen reserves ~12% top (~108px on 896px)
+  const baseTopPx =
+    appearance.screenTargetMode === 'lock_screen'
+      ? Math.round(profileObj.h * 0.31)
+      : Math.round(profileObj.h * 0.12);
+  const offsetY = appearance.lockScreenOffsetY ?? 0;
+  const computedTopPx = Math.max(48, Math.min(Math.round(profileObj.h * 0.48), baseTopPx + offsetY));
   const noop = () => {};
 
   const renderPresetContent = () => {
@@ -204,13 +214,13 @@ export const PhoneScreenStudio: React.FC<PhoneScreenStudioProps> = ({
     setExportStatus(null);
     try {
       const dataUrl = await toPng(exportRef.current, {
-        pixelRatio: 3,
+        pixelRatio: profileObj.pixelRatio,
         cacheBust: true,
-        width: ratioObj.w,
-        height: ratioObj.h,
+        width: profileObj.w,
+        height: profileObj.h,
       });
 
-      const fileName = `lich-man-hinh-${todayKey}.png`;
+      const fileName = `lich-iphone-xs-max-${todayKey}.png`;
 
       // Try native share on mobile (allows direct "Save Image" to iOS Photos / Android Gallery)
       if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
@@ -221,9 +231,9 @@ export const PhoneScreenStudio: React.FC<PhoneScreenStudioProps> = ({
           if (navigator.canShare({ files: [file] })) {
             await navigator.share({
               files: [file],
-              title: 'Hình nền Lịch Công Việc',
+              title: 'Hình nền Lịch iPhone XS Max',
             });
-            setExportStatus('Đã mở hộp thoại lưu / chia sẻ ảnh PNG!');
+            setExportStatus(`Đã mở hộp thoại lưu ảnh (${profileObj.resText})!`);
             setIsExporting(false);
             return;
           }
@@ -236,7 +246,7 @@ export const PhoneScreenStudio: React.FC<PhoneScreenStudioProps> = ({
       link.download = fileName;
       link.href = dataUrl;
       link.click();
-      setExportStatus('Đã tải ảnh PNG siêu nét (3x) về máy!');
+      setExportStatus(`Đã tải ảnh PNG siêu nét (${profileObj.resText}) về máy!`);
     } catch {
       setExportStatus('Không thể xuất ảnh lúc này. Hãy thử lại nhé.');
     } finally {
@@ -255,7 +265,7 @@ export const PhoneScreenStudio: React.FC<PhoneScreenStudioProps> = ({
     <div className="fixed inset-0 z-50 flex items-end justify-center">
       <div className="fixed inset-0 bg-black/65 backdrop-blur-[4px]" onClick={onClose} />
 
-      <div className="relative z-10 w-full max-w-[460px] glass-sheet rounded-t-[26px] max-h-[88vh] flex flex-col animate-sheet-up">
+      <div className="relative z-10 w-full max-w-[414px] glass-sheet safe-bottom-sheet rounded-t-[26px] max-h-[88vh] flex flex-col animate-sheet-up">
         {/* Header */}
         <div className="px-4 pt-2.5 pb-3 border-b border-white/10 shrink-0">
           <div className="w-10 h-1 rounded-full bg-white/25 mx-auto mb-2.5" />
@@ -266,10 +276,10 @@ export const PhoneScreenStudio: React.FC<PhoneScreenStudioProps> = ({
               </span>
               <div>
                 <h3 className="text-[0.96rem] font-semibold text-[#F5F5F7] leading-tight">
-                  Hiển thị Màn hình Điện thoại
+                  Màn hình iPhone XS Max
                 </h3>
-                <p className="text-[0.72rem] text-[#A1A1AA]">
-                  Xuất ảnh hình nền · Màn hình chờ · Ghim PWA
+                <p className="text-[0.72rem] text-[#A1A1AA] tabular-nums">
+                  Chuẩn {profileObj.resText} · StandBy · PWA
                 </p>
               </div>
             </div>
@@ -369,22 +379,22 @@ export const PhoneScreenStudio: React.FC<PhoneScreenStudioProps> = ({
                 ))}
               </div>
 
-              {/* Live Phone Mockup Preview */}
+              {/* Live iPhone XS Max Mockup Preview (with Notch, Clock, Flashlight/Camera & Home Bar) */}
               <div className="flex justify-center py-1">
                 <div
-                  className="relative rounded-[28px] border-[3px] border-white/25 overflow-hidden shadow-2xl bg-[#080B12]"
+                  className="relative rounded-[32px] border-[3px] border-white/25 overflow-hidden shadow-2xl bg-[#05070D]"
                   style={{
                     width: '216px',
-                    height: `${Math.round((216 * ratioObj.h) / ratioObj.w)}px`,
+                    height: `${Math.round((216 * profileObj.h) / profileObj.w)}px`,
                   }}
                 >
                   {/* Scaled visual preview */}
                   <div
                     className="origin-top-left pointer-events-none"
                     style={{
-                      width: `${ratioObj.w}px`,
-                      height: `${ratioObj.h}px`,
-                      transform: `scale(${216 / ratioObj.w})`,
+                      width: `${profileObj.w}px`,
+                      height: `${profileObj.h}px`,
+                      transform: `scale(${216 / profileObj.w})`,
                     }}
                   >
                     <div className="relative w-full h-full overflow-hidden">
@@ -403,14 +413,20 @@ export const PhoneScreenStudio: React.FC<PhoneScreenStudioProps> = ({
                         }}
                       />
 
+                      {/* Simulated iPhone XS Max Notch */}
+                      <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[184px] h-[30px] rounded-b-[20px] bg-black flex items-center justify-center gap-2.5">
+                        <span className="w-12 h-1.5 rounded-full bg-white/15" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#152038] border border-white/10" />
+                      </div>
+
                       {/* Simulated iOS Lock Screen Clock (preview only, NOT in exported PNG) */}
                       {appearance.screenTargetMode === 'lock_screen' && (
-                        <div className="relative z-10 pt-11 text-center select-none opacity-85">
-                          <div className="text-[0.82rem] font-medium text-[#F5F5F7]/90 capitalize">
+                        <div className="relative z-10 pt-[76px] text-center select-none opacity-90">
+                          <div className="text-[0.9rem] font-medium text-[#F5F5F7]/90 capitalize">
                             {formatFullViDate(todayKey)}
                             {appearance.showLunarCalendar && ` · ${lunarToday.shortLabel} ÂL`}
                           </div>
-                          <div className="text-[4.2rem] font-bold tracking-tight text-white leading-none tabular-nums mt-0.5 drop-shadow">
+                          <div className="text-[4.6rem] font-bold tracking-tight text-white leading-none tabular-nums mt-1 drop-shadow">
                             {currentTime}
                           </div>
                         </div>
@@ -418,36 +434,39 @@ export const PhoneScreenStudio: React.FC<PhoneScreenStudioProps> = ({
 
                       {/* Calendar Content positioned in Safe Area */}
                       <div
-                        className="absolute left-0 right-0 px-3 z-10"
-                        style={{ top: `${computedTopPct}%` }}
+                        className="absolute left-0 right-0 px-3.5 z-10"
+                        style={{ top: `${computedTopPx}px` }}
                       >
                         <div className="origin-top scale-[0.88]">{renderPresetContent()}</div>
                       </div>
 
-                      {/* Simulated Lock Screen bottom buttons */}
+                      {/* Simulated Lock Screen Flashlight & Camera */}
                       {appearance.screenTargetMode === 'lock_screen' && (
-                        <div className="absolute bottom-6 left-9 right-9 z-10 flex items-center justify-between opacity-70">
-                          <span className="w-10 h-10 rounded-full bg-black/45 border border-white/15 flex items-center justify-center text-white">
-                            <Flashlight className="w-4 h-4" />
+                        <div className="absolute bottom-11 left-11 right-11 z-10 flex items-center justify-between opacity-75">
+                          <span className="w-12 h-12 rounded-full bg-black/50 border border-white/15 flex items-center justify-center text-white">
+                            <Flashlight className="w-5 h-5" />
                           </span>
-                          <span className="w-10 h-10 rounded-full bg-black/45 border border-white/15 flex items-center justify-center text-white">
-                            <Camera className="w-4 h-4" />
+                          <span className="w-12 h-12 rounded-full bg-black/50 border border-white/15 flex items-center justify-center text-white">
+                            <Camera className="w-5 h-5" />
                           </span>
                         </div>
                       )}
+
+                      {/* Simulated iPhone XS Max Home Indicator (34px safe bottom) */}
+                      <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 w-[144px] h-[5px] rounded-full bg-white/75" />
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Hidden full-res export node (NO simulated clock/buttons so it sits cleanly behind real OS clock) */}
+              {/* Hidden full-res export node (414x896 @3x = 1242x2688px, NO simulated notch/clock/buttons) */}
               <div className="fixed -left-[9999px] top-0 pointer-events-none" aria-hidden="true">
                 <div
                   ref={exportRef}
                   className="relative overflow-hidden"
                   style={{
-                    width: `${ratioObj.w}px`,
-                    height: `${ratioObj.h}px`,
+                    width: `${profileObj.w}px`,
+                    height: `${profileObj.h}px`,
                     fontFamily: 'var(--app-font)',
                   }}
                 >
@@ -467,48 +486,53 @@ export const PhoneScreenStudio: React.FC<PhoneScreenStudioProps> = ({
                   />
                   <div
                     className="absolute left-0 right-0 px-3.5 z-10"
-                    style={{ top: `${computedTopPct}%` }}
+                    style={{ top: `${computedTopPx}px` }}
                   >
                     <div className="origin-top scale-[0.9]">{renderPresetContent()}</div>
                   </div>
                 </div>
               </div>
 
-              {/* Vertical Offset Slider & Aspect Ratio */}
+              {/* Vertical Offset Slider & Screen Profile */}
               <div className="rounded-2xl bg-white/5 border border-white/10 p-3 space-y-3">
                 <div className="space-y-1">
                   <div className="flex justify-between text-[0.74rem]">
-                    <span className="text-[#A1A1AA]">Căn vị trí lên / xuống (Safe Area)</span>
+                    <span className="text-[#A1A1AA]">Căn chỉnh cao / thấp (Safe Area)</span>
                     <span className="text-[#F5F5F7] font-medium tabular-nums">
-                      {offsetY > 0 ? `+${offsetY}%` : `${offsetY}%`}
+                      {offsetY > 0 ? `+${offsetY}px` : `${offsetY}px`}
                     </span>
                   </div>
                   <input
                     type="range"
-                    min={-10}
-                    max={10}
-                    step={1}
+                    min={-80}
+                    max={80}
+                    step={4}
                     value={offsetY}
-                    onChange={(e) => setOffsetY(Number(e.target.value))}
+                    onChange={(e) =>
+                      onUpdateAppearance({ lockScreenOffsetY: Number(e.target.value) })
+                    }
                     className="glass-slider"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <span className="text-[0.72rem] text-[#A1A1AA] block">Tỷ lệ màn hình</span>
+                  <div className="flex items-center justify-between text-[0.72rem]">
+                    <span className="text-[#A1A1AA]">Chuẩn màn hình xuất ảnh</span>
+                    <span className="text-blue-200 font-medium tabular-nums">{profileObj.resText}</span>
+                  </div>
                   <div className="grid grid-cols-4 gap-1.5">
-                    {RATIOS.map((r) => (
+                    {PROFILES.map((p) => (
                       <button
-                        key={r.id}
+                        key={p.id}
                         type="button"
-                        onClick={() => onUpdateAppearance({ screenAspectRatio: r.id })}
+                        onClick={() => onUpdateAppearance({ screenProfile: p.id })}
                         className={`py-1.5 px-1 rounded-xl border text-[0.66rem] font-medium transition ${
-                          appearance.screenAspectRatio === r.id
+                          appearance.screenProfile === p.id
                             ? 'bg-blue-500/22 border-blue-400/50 text-white'
                             : 'bg-white/5 border-white/10 text-[#A1A1AA]'
                         }`}
                       >
-                        {r.label}
+                        {p.label}
                       </button>
                     ))}
                   </div>
@@ -525,8 +549,8 @@ export const PhoneScreenStudio: React.FC<PhoneScreenStudioProps> = ({
                 <Download className="w-4 h-4" />
                 <span>
                   {isExporting
-                    ? 'Đang kết xuất ảnh PNG 3x...'
-                    : 'Lưu ảnh Lịch về máy (PNG siêu nét)'}
+                    ? `Đang kết xuất ${profileObj.resText}...`
+                    : `Lưu ảnh Lịch (${profileObj.resText})`}
                 </span>
               </button>
 
@@ -758,8 +782,8 @@ export const LiveStandByOverlay: React.FC<LiveStandByOverlayProps> = ({
         }}
       />
 
-      {/* Minimal Top Corner Controls */}
-      <div className="relative z-10 w-full max-w-[460px] flex items-center justify-between px-4 pt-4">
+      {/* Minimal Top Corner Controls (Notch Safe Area) */}
+      <div className="relative z-10 w-full max-w-[414px] flex items-center justify-between px-4 safe-top">
         <button
           type="button"
           onClick={toggleWakeLock}
@@ -803,7 +827,7 @@ export const LiveStandByOverlay: React.FC<LiveStandByOverlayProps> = ({
       </div>
 
       {/* Live Interactive Calendar Body */}
-      <div className="relative z-10 w-full max-w-[460px] px-3.5 pb-10 space-y-3">
+      <div className="relative z-10 w-full max-w-[414px] px-4 safe-bottom-sheet pb-10 space-y-3">
         {appearance.screenDisplayPreset === 'month_overview' && (
           <>
             <YearProgress />

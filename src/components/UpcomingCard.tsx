@@ -46,9 +46,9 @@ export const UpcomingCard: React.FC<UpcomingCardProps> = ({
     .slice(0, 5);
 
   return (
-    <div className="grid grid-cols-12 gap-2.5">
-      {/* Left: Mini 3-week calendar */}
-      <div className="col-span-5 glass-card rounded-[18px] p-2.5 flex flex-col justify-between">
+    <div className="grid grid-cols-[45%_1fr] gap-2.5">
+      {/* Left: Mini 3-week calendar (45% width on 382px) */}
+      <div className="glass-card rounded-[18px] p-2.5 flex flex-col justify-between">
         <div className="flex items-center justify-between mb-1.5 px-0.5">
           <span className="text-[0.74rem] font-semibold text-[#F5F5F7]">
             Tháng {todayDate.getMonth() + 1}
@@ -118,8 +118,8 @@ export const UpcomingCard: React.FC<UpcomingCardProps> = ({
         </div>
       </div>
 
-      {/* Right: Việc sắp tới */}
-      <div className="col-span-7 glass-card rounded-[18px] p-3 flex flex-col">
+      {/* Right: Việc sắp tới (55% width) */}
+      <div className="glass-card rounded-[18px] p-3 flex flex-col min-w-0">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-blue-300" />

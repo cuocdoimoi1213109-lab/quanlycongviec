@@ -340,14 +340,18 @@ export const DailyAgenda: React.FC<DailyAgendaProps> = ({
                           e.stopPropagation();
                           onToggleTask(task.id);
                         }}
-                        className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition"
-                        style={{
-                          border: `2px solid ${prio.color}`,
-                          backgroundColor: task.completed ? prio.color : 'transparent',
-                        }}
+                        className="w-11 h-11 -my-2.5 -ml-2.5 flex items-center justify-center shrink-0"
                         aria-label={task.completed ? 'Đánh dấu chưa xong' : 'Đánh dấu hoàn thành'}
                       >
-                        {task.completed && <Check className="w-3 h-3 text-white stroke-[3]" />}
+                        <span
+                          className="w-5 h-5 rounded-full flex items-center justify-center transition"
+                          style={{
+                            border: `2px solid ${prio.color}`,
+                            backgroundColor: task.completed ? prio.color : 'transparent',
+                          }}
+                        >
+                          {task.completed && <Check className="w-3 h-3 text-white stroke-[3]" />}
+                        </span>
                       </button>
                     )}
 
@@ -477,14 +481,18 @@ export const DailyAgenda: React.FC<DailyAgendaProps> = ({
                           e.stopPropagation();
                           onToggleTask(task.id);
                         }}
-                        className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition"
-                        style={{
-                          border: `2px solid ${prio.color}`,
-                          backgroundColor: task.completed ? prio.color : 'transparent',
-                        }}
+                        className="w-11 h-11 -my-2.5 -ml-2.5 flex items-center justify-center shrink-0"
                         aria-label={task.completed ? 'Đánh dấu chưa xong' : 'Đánh dấu hoàn thành'}
                       >
-                        {task.completed && <Check className="w-3 h-3 text-white stroke-[3]" />}
+                        <span
+                          className="w-5 h-5 rounded-full flex items-center justify-center transition"
+                          style={{
+                            border: `2px solid ${prio.color}`,
+                            backgroundColor: task.completed ? prio.color : 'transparent',
+                          }}
+                        >
+                          {task.completed && <Check className="w-3 h-3 text-white stroke-[3]" />}
+                        </span>
                       </button>
                     )}
 
@@ -561,14 +569,18 @@ export const DailyAgenda: React.FC<DailyAgendaProps> = ({
                           e.stopPropagation();
                           onToggleTask(task.id);
                         }}
-                        className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition"
-                        style={{
-                          border: `2px solid ${prio.color}`,
-                          backgroundColor: task.completed ? prio.color : 'transparent',
-                        }}
+                        className="w-11 h-11 -my-2.5 -ml-2.5 flex items-center justify-center shrink-0"
                         aria-label={task.completed ? 'Đánh dấu chưa xong' : 'Đánh dấu hoàn thành'}
                       >
-                        {task.completed && <Check className="w-3 h-3 text-white stroke-[3]" />}
+                        <span
+                          className="w-5 h-5 rounded-full flex items-center justify-center transition"
+                          style={{
+                            border: `2px solid ${prio.color}`,
+                            backgroundColor: task.completed ? prio.color : 'transparent',
+                          }}
+                        >
+                          {task.completed && <Check className="w-3 h-3 text-white stroke-[3]" />}
+                        </span>
                       </button>
                     )}
 

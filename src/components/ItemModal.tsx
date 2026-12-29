@@ -293,7 +293,7 @@ export const ItemModal: React.FC<ItemModalProps> = ({
       <div className="fixed inset-0 bg-black/55 backdrop-blur-[3px]" onClick={onClose} />
       <form
         onSubmit={handleSubmit}
-        className="relative z-10 w-full max-w-[460px] glass-sheet rounded-t-[24px] max-h-[86vh] flex flex-col animate-sheet-up"
+        className="relative z-10 w-full max-w-[414px] glass-sheet safe-bottom-sheet rounded-t-[24px] max-h-[86vh] flex flex-col animate-sheet-up"
       >
         {/* Header */}
         <div className="px-4 pt-2.5 pb-3 border-b border-white/10 shrink-0">

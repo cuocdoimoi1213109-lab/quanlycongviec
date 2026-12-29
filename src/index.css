@@ -16,26 +16,53 @@ html,
 body {
   margin: 0;
   padding: 0;
+  min-height: 100dvh;
+  min-height: -webkit-fill-available;
   font-family: var(--app-font);
   font-weight: var(--font-weight-base);
   color: var(--text-primary);
-  background-color: #080b12;
-  overscroll-behavior: none;
+  background-color: #05070d;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Prevent automatic zoom on iOS Safari when focusing inputs */
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+
+/* Safe area helpers for iPhone XS Max Notch (44px) & Home Indicator (34px) */
+.safe-top {
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+
+.safe-bottom-nav {
+  bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.safe-bottom-sheet {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.safe-page-bottom {
+  padding-bottom: calc(104px + env(safe-area-inset-bottom));
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Modern Dark Glassmorphism Surfaces */
+/* Modern Dark Glassmorphism Surfaces (OLED-tuned) */
 .glass-card {
-  background: rgba(17, 20, 30, var(--card-bg-opacity));
-  backdrop-filter: blur(22px) saturate(145%);
-  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  background: rgba(11, 13, 20, var(--card-bg-opacity));
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
   border: 1px solid var(--glass-border);
   box-shadow:
-    0 12px 32px -12px rgba(0, 0, 0, 0.55),
+    0 12px 32px -12px rgba(0, 0, 0, 0.65),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 

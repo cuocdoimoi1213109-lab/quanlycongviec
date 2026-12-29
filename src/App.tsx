@@ -72,6 +72,9 @@ export default function App() {
   const [calendarYear, setCalendarYear] = useState<number>(todayDate.getFullYear());
   const [calendarMonth, setCalendarMonth] = useState<number>(todayDate.getMonth());
 
+  // Desktop iPhone XS Max Simulator Frame toggle
+  const [desktopFrame, setDesktopFrame] = useState(false);
+
   // Modals & Sheets
   const [isAppearanceOpen, setIsAppearanceOpen] = useState(false);
   const [isPhoneStudioOpen, setIsPhoneStudioOpen] = useState(false);
@@ -209,9 +212,36 @@ export default function App() {
         }}
       />
 
-      {/* Mobile-First Container */}
-      <div className="relative z-10 w-full max-w-[460px] min-h-dvh flex flex-col px-3.5 pt-3 pb-28 sm:my-4 sm:min-h-[calc(100dvh-2rem)] sm:rounded-[34px] sm:border sm:border-white/12 sm:bg-black/10 sm:shadow-2xl">
-        {/* Top Header with 3 Utility Buttons: Phone Screen, Bulk Delete, Appearance */}
+      {/* Desktop-only iPhone XS Max Frame Toggle */}
+      <button
+        type="button"
+        onClick={() => setDesktopFrame((v) => !v)}
+        className="hidden sm:flex fixed top-4 right-4 z-50 px-3 py-1.5 rounded-full glass-nav text-[0.72rem] font-medium text-[#E4E4E7] hover:text-white items-center gap-1.5 transition"
+        title="Bật/tắt khung mô phỏng iPhone XS Max (414×896)"
+      >
+        <Smartphone className="w-3.5 h-3.5 text-blue-300" />
+        <span>{desktopFrame ? 'Tắt khung XS Max' : 'Khung iPhone XS Max'}</span>
+      </button>
+
+      {/* Mobile-First Container (Exact 414px logical width for iPhone XS Max) */}
+      <div
+        className={`relative z-10 w-full max-w-[414px] min-h-dvh flex flex-col px-4 safe-top safe-page-bottom transition-all ${
+          desktopFrame
+            ? 'sm:my-6 sm:min-h-[896px] sm:rounded-[48px] sm:border-[6px] sm:border-[#222631] sm:bg-black/15 sm:shadow-[0_24px_80px_rgba(0,0,0,0.85)]'
+            : 'sm:my-4 sm:min-h-[calc(100dvh-2rem)] sm:rounded-[34px] sm:border sm:border-white/12 sm:bg-black/10 sm:shadow-2xl'
+        }`}
+      >
+        {/* Optional Desktop iPhone XS Max Notch Preview */}
+        {desktopFrame && (
+          <div className="hidden sm:flex justify-center -mt-1 mb-2 pointer-events-none">
+            <div className="w-[156px] h-[26px] rounded-b-[18px] bg-[#05070D] border-x border-b border-white/10 flex items-center justify-center gap-2">
+              <span className="w-10 h-1 rounded-full bg-white/15" />
+              <span className="w-2 h-2 rounded-full bg-[#1a2238] border border-white/10" />
+            </div>
+          </div>
+        )}
+
+        {/* Top Header with 3 Utility Buttons (40x40px): Phone Screen, Bulk Delete, Appearance */}
         <header className="flex items-center justify-between gap-2 pb-3 px-0.5">
           <div className="min-w-0">
             <h1 className="text-[1.24rem] font-bold tracking-tight text-[#F5F5F7] text-legible leading-tight truncate">
@@ -227,29 +257,29 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsPhoneStudioOpen(true)}
-              className="w-9 h-9 rounded-2xl glass-card flex items-center justify-center text-indigo-200 hover:bg-white/15 active:scale-95 transition"
-              title="Hiển thị ra Màn hình điện thoại (Ảnh nền / StandBy / PWA)"
+              className="w-10 h-10 rounded-2xl glass-card flex items-center justify-center text-indigo-200 hover:bg-white/15 active:scale-95 transition"
+              title="Hiển thị ra Màn hình iPhone XS Max (Ảnh 1242×2688 / StandBy / PWA)"
               aria-label="Hiển thị ra Màn hình điện thoại"
             >
-              <Smartphone className="w-[17px] h-[17px]" />
+              <Smartphone className="w-[18px] h-[18px]" />
             </button>
             <button
               type="button"
               onClick={() => setIsBulkDeleteOpen(true)}
-              className="w-9 h-9 rounded-2xl glass-card flex items-center justify-center text-rose-200/90 hover:bg-white/15 active:scale-95 transition"
+              className="w-10 h-10 rounded-2xl glass-card flex items-center justify-center text-rose-200/90 hover:bg-white/15 active:scale-95 transition"
               title="Dọn dẹp / Xóa theo Ngày, Tuần, Tháng, Năm"
               aria-label="Dọn dẹp theo thời gian"
             >
-              <Trash2 className="w-[16px] h-[16px]" />
+              <Trash2 className="w-[17px] h-[17px]" />
             </button>
             <button
               type="button"
               onClick={() => setIsAppearanceOpen(true)}
-              className="w-9 h-9 rounded-2xl glass-card flex items-center justify-center text-[#F5F5F7] hover:bg-white/15 active:scale-95 transition"
+              className="w-10 h-10 rounded-2xl glass-card flex items-center justify-center text-[#F5F5F7] hover:bg-white/15 active:scale-95 transition"
               title="Studio Giao diện (Hình nền, Phông chữ & Lịch Âm)"
               aria-label="Mở Studio Giao diện"
             >
-              <Palette className="w-[17px] h-[17px]" />
+              <Palette className="w-[18px] h-[18px]" />
             </button>
           </div>
         </header>
@@ -345,16 +375,16 @@ export default function App() {
       {/* Undo Toast (6s snapshot restore) */}
       <UndoToast snapshot={undoSnapshot} onUndo={performUndo} onDismiss={dismissUndo} />
 
-      {/* Floating Glassmorphism Bottom Navigation */}
+      {/* Floating Glassmorphism Bottom Navigation (Thumb Zone + Home Indicator Safe Area) */}
       <nav
         aria-label="Điều hướng chính"
-        className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-[436px] flex items-center gap-2"
+        className="fixed left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-[386px] flex items-center gap-2 safe-bottom-nav"
       >
-        <div className="flex-1 glass-nav rounded-[24px] p-1.5 grid grid-cols-3 gap-1">
+        <div className="flex-1 glass-nav rounded-[24px] p-1 grid grid-cols-3 gap-1">
           <button
             type="button"
             onClick={() => setActiveTab('today')}
-            className={`py-2 px-1.5 rounded-[18px] flex flex-col items-center justify-center gap-0.5 transition ${
+            className={`min-h-[46px] py-1.5 px-1 rounded-[19px] flex flex-col items-center justify-center gap-0.5 transition ${
               activeTab === 'today'
                 ? 'bg-white/16 text-[#F5F5F7] shadow-sm'
                 : 'text-[#A1A1AA] hover:text-white'
@@ -367,7 +397,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveTab('matrix')}
-            className={`py-2 px-1.5 rounded-[18px] flex flex-col items-center justify-center gap-0.5 transition ${
+            className={`min-h-[46px] py-1.5 px-1 rounded-[19px] flex flex-col items-center justify-center gap-0.5 transition ${
               activeTab === 'matrix'
                 ? 'bg-white/16 text-[#F5F5F7] shadow-sm'
                 : 'text-[#A1A1AA] hover:text-white'
@@ -380,7 +410,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveTab('month')}
-            className={`py-2 px-1.5 rounded-[18px] flex flex-col items-center justify-center gap-0.5 transition ${
+            className={`min-h-[46px] py-1.5 px-1 rounded-[19px] flex flex-col items-center justify-center gap-0.5 transition ${
               activeTab === 'month'
                 ? 'bg-white/16 text-[#F5F5F7] shadow-sm'
                 : 'text-[#A1A1AA] hover:text-white'
@@ -391,12 +421,12 @@ export default function App() {
           </button>
         </div>
 
-        {/* Right Quick Action Cluster: Voice Mic + Add (+) */}
+        {/* Right Quick Action Cluster: Voice Mic (48x54) + Add (+) (54x54) */}
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setIsVoiceOpen(true)}
-            className="w-12 h-14 rounded-[20px] glass-nav hover:bg-white/18 active:scale-95 text-blue-300 hover:text-white border border-blue-400/35 flex items-center justify-center transition"
+            className="w-12 h-[54px] rounded-[20px] glass-nav hover:bg-white/18 active:scale-95 text-blue-300 hover:text-white border border-blue-400/35 flex items-center justify-center transition"
             aria-label="Nhập nhanh bằng giọng nói"
             title="Nhập bằng giọng nói"
           >
@@ -406,7 +436,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => openAddModal(selectedDate)}
-            className="w-14 h-14 rounded-[22px] bg-gradient-to-br from-blue-500 to-indigo-500 hover:from-blue-400 hover:to-indigo-400 active:scale-95 text-white shadow-xl shadow-blue-600/35 border border-white/25 flex items-center justify-center transition"
+            className="w-[54px] h-[54px] rounded-[22px] bg-gradient-to-br from-blue-500 to-indigo-500 hover:from-blue-400 hover:to-indigo-400 active:scale-95 text-white shadow-xl shadow-blue-600/35 border border-white/25 flex items-center justify-center transition"
             aria-label="Thêm công việc hoặc sự kiện mới"
             title="Thêm mới"
           >

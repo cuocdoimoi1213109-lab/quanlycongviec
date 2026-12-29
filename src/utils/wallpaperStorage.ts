@@ -261,7 +261,7 @@ function openDB(): Promise<IDBDatabase> {
   });
 }
 
-export async function compressImageFile(file: File, maxEdge = 1920, quality = 0.82): Promise<string> {
+export async function compressImageFile(file: File, maxEdge = 2688, quality = 0.84): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Không thể đọc tệp ảnh'));

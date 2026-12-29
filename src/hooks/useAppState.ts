@@ -400,7 +400,7 @@ export function useAppState() {
     for (const file of fileArray) {
       if (!file.type.startsWith('image/')) continue;
       try {
-        const compressed = await compressImageFile(file, 1920, 0.82);
+        const compressed = await compressImageFile(file, 2688, 0.84);
         const id = `wp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
         await saveWallpaperData(id, compressed);
         addedMetas.push({

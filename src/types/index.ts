@@ -7,7 +7,7 @@ export type FontScaleId = 'compact' | 'comfortable' | 'large';
 export type FontWeightStyleId = 'light' | 'regular' | 'medium';
 export type ScreenDisplayPresetId = 'month_overview' | 'priority_matrix' | 'daily_agenda';
 export type ScreenTargetModeId = 'lock_screen' | 'home_screen';
-export type ScreenAspectRatioId = 'auto' | '9:19.5' | '9:20' | '9:16';
+export type ScreenProfileId = 'iphone_xs_max' | 'auto' | 'android_tall' | 'compact';
 
 export interface Task {
   id: string;
@@ -57,7 +57,8 @@ export interface AppearanceSettings {
   highlightLunarSpecialDays: boolean;
   screenDisplayPreset: ScreenDisplayPresetId;
   screenTargetMode: ScreenTargetModeId;
-  screenAspectRatio: ScreenAspectRatioId;
+  screenProfile: ScreenProfileId;
+  lockScreenOffsetY: number; // -80 to +80 px
 }
 
 export const PRIORITY_CONFIG: Record<
@@ -136,5 +137,6 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   highlightLunarSpecialDays: true,
   screenDisplayPreset: 'month_overview',
   screenTargetMode: 'lock_screen',
-  screenAspectRatio: '9:19.5',
+  screenProfile: 'iphone_xs_max',
+  lockScreenOffsetY: 0,
 };

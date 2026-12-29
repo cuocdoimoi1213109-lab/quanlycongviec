@@ -135,7 +135,7 @@ export const BulkDeleteModal: React.FC<BulkDeleteModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center">
       <div className="fixed inset-0 bg-black/60 backdrop-blur-[3px]" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-[460px] glass-sheet rounded-t-[26px] max-h-[84vh] flex flex-col animate-sheet-up">
+      <div className="relative z-10 w-full max-w-[414px] glass-sheet safe-bottom-sheet rounded-t-[26px] max-h-[84vh] flex flex-col animate-sheet-up">
         {/* Header */}
         <div className="px-4 pt-2.5 pb-3 border-b border-white/10">
           <div className="w-10 h-1 rounded-full bg-white/25 mx-auto mb-2.5" />

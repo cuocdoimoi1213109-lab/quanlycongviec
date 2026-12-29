@@ -69,7 +69,7 @@ export const QuadrantSheet: React.FC<QuadrantSheetProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center">
       <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-[460px] glass-sheet rounded-t-[24px] max-h-[78vh] flex flex-col animate-sheet-up">
+      <div className="relative z-10 w-full max-w-[414px] glass-sheet safe-bottom-sheet rounded-t-[24px] max-h-[78vh] flex flex-col animate-sheet-up">
         <div className="px-4 pt-2.5 pb-3 border-b border-white/10">
           <div className="w-10 h-1 rounded-full bg-white/25 mx-auto mb-2.5" />
           <div className="flex items-center justify-between gap-2">

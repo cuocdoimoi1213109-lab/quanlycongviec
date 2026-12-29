@@ -127,8 +127,8 @@ export const AppearanceStudio: React.FC<AppearanceStudioProps> = ({
       />
 
       <div
-        className={`relative z-10 w-full max-w-[460px] glass-sheet rounded-t-[24px] pointer-events-auto transition-all duration-300 flex flex-col animate-sheet-up ${
-          isPeeking ? 'max-h-[24vh]' : 'max-h-[68vh]'
+        className={`relative z-10 w-full max-w-[414px] glass-sheet safe-bottom-sheet rounded-t-[24px] pointer-events-auto transition-all duration-300 flex flex-col animate-sheet-up ${
+          isPeeking ? 'max-h-[24vh]' : 'max-h-[70vh]'
         }`}
       >
         {/* Drag handle & Header */}
