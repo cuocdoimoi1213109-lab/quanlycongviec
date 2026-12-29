@@ -1,0 +1,623 @@
+import React, { useRef, useState } from 'react';
+import {
+  Bell,
+  BellOff,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  ImagePlus,
+  Palette,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  Type,
+  X,
+} from 'lucide-react';
+import {
+  AppearanceSettings,
+  FontFamilyId,
+  FontScaleId,
+  FontWeightStyleId,
+} from '../types';
+import { WALLPAPER_PRESETS } from '../utils/wallpaperStorage';
+
+interface AppearanceStudioProps {
+  isOpen: boolean;
+  onClose: () => void;
+  appearance: AppearanceSettings;
+  customWallpaperUrls: Record<string, string>;
+  onUpdate: (patch: Partial<AppearanceSettings>) => void;
+  onReset: () => void;
+  onUploadWallpapers: (files: FileList) => Promise<void>;
+  onRemoveWallpaper: (id: string) => Promise<void>;
+  hasSeedData: boolean;
+  onClearSeedData: () => void;
+  onRestoreSeedData: () => void;
+  notifPermission: NotificationPermission | 'unsupported';
+  onRequestNotif: () => void;
+}
+
+const FONT_OPTIONS: { id: FontFamilyId; name: string; desc: string; cssFamily: string }[] = [
+  {
+    id: 'be_vietnam',
+    name: 'Be Vietnam Pro',
+    desc: 'Mặc định · Tối ưu dấu tiếng Việt',
+    cssFamily: "'Be Vietnam Pro', sans-serif",
+  },
+  {
+    id: 'plus_jakarta',
+    name: 'Plus Jakarta Sans',
+    desc: 'Trẻ trung · Mềm mại hiện đại',
+    cssFamily: "'Plus Jakarta Sans', sans-serif",
+  },
+  {
+    id: 'inter',
+    name: 'Inter',
+    desc: 'Tối giản · Sắc nét ở cỡ chữ nhỏ',
+    cssFamily: "'Inter', sans-serif",
+  },
+  {
+    id: 'lexend',
+    name: 'Lexend',
+    desc: 'Đọc lướt nhanh · Giảm mỏi mắt',
+    cssFamily: "'Lexend', sans-serif",
+  },
+  {
+    id: 'system',
+    name: 'Hệ thống (SF Pro)',
+    desc: 'Đồng bộ tự nhiên iOS / macOS',
+    cssFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif",
+  },
+];
+
+const SCALE_OPTIONS: { id: FontScaleId; label: string; pct: string }[] = [
+  { id: 'compact', label: 'Gọn gàng', pct: '92%' },
+  { id: 'comfortable', label: 'Vừa mắt', pct: '100%' },
+  { id: 'large', label: 'Lớn dễ đọc', pct: '110%' },
+];
+
+const WEIGHT_OPTIONS: { id: FontWeightStyleId; label: string }[] = [
+  { id: 'light', label: 'Mảnh hiện đại' },
+  { id: 'regular', label: 'Tiêu chuẩn' },
+  { id: 'medium', label: 'Đậm rõ nét' },
+];
+
+export const AppearanceStudio: React.FC<AppearanceStudioProps> = ({
+  isOpen,
+  onClose,
+  appearance,
+  customWallpaperUrls,
+  onUpdate,
+  onReset,
+  onUploadWallpapers,
+  onRemoveWallpaper,
+  hasSeedData,
+  onClearSeedData,
+  onRestoreSeedData,
+  notifPermission,
+  onRequestNotif,
+}) => {
+  const [activeSection, setActiveSection] = useState<'wallpaper' | 'typography' | 'data'>('wallpaper');
+  const [isPeeking, setIsPeeking] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  if (!isOpen) return null;
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    setIsUploading(true);
+    try {
+      await onUploadWallpapers(e.target.files);
+    } finally {
+      setIsUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center pointer-events-none">
+      {/* Subtle click-away backdrop (light so user sees Live Preview behind!) */}
+      <div
+        onClick={onClose}
+        className={`fixed inset-0 transition-opacity duration-200 pointer-events-auto ${
+          isPeeking ? 'bg-black/5' : 'bg-black/30'
+        }`}
+      />
+
+      <div
+        className={`relative z-10 w-full max-w-[460px] glass-sheet rounded-t-[24px] pointer-events-auto transition-all duration-300 flex flex-col animate-sheet-up ${
+          isPeeking ? 'max-h-[24vh]' : 'max-h-[68vh]'
+        }`}
+      >
+        {/* Drag handle & Header */}
+        <div className="px-4 pt-2.5 pb-3 border-b border-white/10 shrink-0">
+          <div className="w-10 h-1 rounded-full bg-white/25 mx-auto mb-2.5" />
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300">
+                <Palette className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-[0.95rem] font-semibold text-[#F5F5F7] leading-tight">
+                  Studio Giao Diện
+                </h2>
+                <p className="text-[0.72rem] text-[#A1A1AA]">Xem trước trực tiếp trên nền ứng dụng</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setIsPeeking((p) => !p)}
+                className="px-2.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/14 border border-white/10 text-[0.72rem] text-[#F5F5F7] flex items-center gap-1 transition"
+                title={isPeeking ? 'Mở rộng bảng điều khiển' : 'Thu gọn để xem trước'}
+              >
+                {isPeeking ? (
+                  <>
+                    <ChevronUp className="w-3.5 h-3.5" />
+                    <span>Mở rộng</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="w-3.5 h-3.5" />
+                    <span>Xem nền</span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-8 h-8 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 flex items-center justify-center text-[#A1A1AA] hover:text-white transition"
+                aria-label="Đóng Studio Giao diện"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Section Pills */}
+          <div className="grid grid-cols-3 gap-1.5 mt-3 p-1 rounded-xl bg-white/6 border border-white/8">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSection('wallpaper');
+                setIsPeeking(false);
+              }}
+              className={`py-1.5 rounded-lg text-[0.78rem] font-medium flex items-center justify-center gap-1.5 transition ${
+                activeSection === 'wallpaper'
+                  ? 'bg-white/18 text-white shadow-sm'
+                  : 'text-[#A1A1AA] hover:text-white'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Hình nền</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSection('typography');
+                setIsPeeking(false);
+              }}
+              className={`py-1.5 rounded-lg text-[0.78rem] font-medium flex items-center justify-center gap-1.5 transition ${
+                activeSection === 'typography'
+                  ? 'bg-white/18 text-white shadow-sm'
+                  : 'text-[#A1A1AA] hover:text-white'
+              }`}
+            >
+              <Type className="w-3.5 h-3.5" />
+              <span>Phông chữ</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSection('data');
+                setIsPeeking(false);
+              }}
+              className={`py-1.5 rounded-lg text-[0.78rem] font-medium flex items-center justify-center gap-1.5 transition ${
+                activeSection === 'data'
+                  ? 'bg-white/18 text-white shadow-sm'
+                  : 'text-[#A1A1AA] hover:text-white'
+              }`}
+            >
+              <Bell className="w-3.5 h-3.5" />
+              <span>Tiện ích</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="overflow-y-auto px-4 py-4 space-y-5 no-scrollbar">
+          {activeSection === 'wallpaper' && (
+            <>
+              {/* Upload custom images */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[0.8rem] font-semibold text-[#F5F5F7]">
+                    Ảnh nền của bạn
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isUploading}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-3 py-1.5 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/35 text-blue-200 text-[0.76rem] font-medium flex items-center gap-1.5 transition disabled:opacity-50"
+                  >
+                    <ImagePlus className="w-3.5 h-3.5" />
+                    <span>{isUploading ? 'Đang nén ảnh...' : '+ Thêm ảnh từ thiết bị'}</span>
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+                </div>
+
+                {appearance.customWallpapers.length > 0 ? (
+                  <div className="grid grid-cols-4 gap-2">
+                    {appearance.customWallpapers.map((wp) => {
+                      const isSelected =
+                        appearance.backgroundType === 'custom_image' &&
+                        appearance.backgroundValue === wp.id;
+                      const url = customWallpaperUrls[wp.id];
+                      return (
+                        <div
+                          key={wp.id}
+                          className={`relative aspect-[3/4] rounded-xl overflow-hidden border transition group ${
+                            isSelected
+                              ? 'border-white ring-2 ring-blue-400/70'
+                              : 'border-white/15 hover:border-white/35'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdate({
+                                backgroundType: 'custom_image',
+                                backgroundValue: wp.id,
+                              })
+                            }
+                            className="w-full h-full block bg-slate-800"
+                            style={
+                              url
+                                ? {
+                                    backgroundImage: `url(${url})`,
+                                    backgroundSize: 'cover',
+                                    backgroundPosition: 'center',
+                                  }
+                                : undefined
+                            }
+                            title={wp.name}
+                          />
+                          {isSelected && (
+                            <span className="absolute bottom-1.5 left-1.5 w-5 h-5 rounded-full bg-blue-500 text-white flex items-center justify-center shadow">
+                              <Check className="w-3 h-3" />
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onRemoveWallpaper(wp.id);
+                            }}
+                            className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/65 hover:bg-red-500/90 text-white flex items-center justify-center transition"
+                            aria-label={`Xóa ${wp.name}`}
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-white/15 bg-white/4 px-3.5 py-3 text-[0.76rem] text-[#A1A1AA]">
+                    Hỗ trợ JPG, PNG, WebP. Ảnh được tự động tối ưu dung lượng (tối đa 1920px) và lưu bền vững vào IndexedDB.
+                  </div>
+                )}
+              </div>
+
+              {/* Curated Presets */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[0.8rem] font-semibold text-[#F5F5F7]">
+                    Bộ hình nền dịu mắt (8 mẫu)
+                  </span>
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  {WALLPAPER_PRESETS.map((preset) => {
+                    const isSelected =
+                      appearance.backgroundType !== 'custom_image' &&
+                      appearance.backgroundValue === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() =>
+                          onUpdate({
+                            backgroundType: preset.category === 'gradient' ? 'gradient' : 'preset',
+                            backgroundValue: preset.id,
+                          })
+                        }
+                        className={`relative aspect-[3/4] rounded-xl overflow-hidden border text-left transition flex flex-col justify-end p-1.5 ${
+                          isSelected
+                            ? 'border-white ring-2 ring-blue-400/75 scale-[1.01]'
+                            : 'border-white/15 hover:border-white/35'
+                        }`}
+                        style={{
+                          backgroundImage: preset.thumbnailBg,
+                          backgroundSize: 'cover',
+                          backgroundPosition: 'center',
+                        }}
+                      >
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                        {isSelected && (
+                          <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-blue-500 text-white flex items-center justify-center shadow">
+                            <Check className="w-3 h-3" />
+                          </span>
+                        )}
+                        <span className="relative z-10 text-[0.65rem] font-medium text-[#F5F5F7] leading-tight line-clamp-2">
+                          {preset.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Eye-Comfort Controls */}
+              <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5 space-y-3.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[0.8rem] font-semibold text-[#F5F5F7]">
+                    Tinh chỉnh Dễ chịu cho mắt
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onReset}
+                    className="text-[0.72rem] text-blue-300 hover:text-blue-200 flex items-center gap-1 transition"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Khôi phục mặc định</span>
+                  </button>
+                </div>
+
+                {/* Dim Opacity */}
+                <div className="space-y-1.5">
+                  <div className="flex justify-between text-[0.76rem]">
+                    <span className="text-[#A1A1AA]">Độ phủ tối hình nền</span>
+                    <span className="text-[#F5F5F7] font-medium tabular-nums">
+                      {Math.round(appearance.bgDimOpacity * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.15}
+                    max={0.75}
+                    step={0.01}
+                    value={appearance.bgDimOpacity}
+                    onChange={(e) => onUpdate({ bgDimOpacity: Number(e.target.value) })}
+                    className="glass-slider"
+                  />
+                </div>
+
+                {/* Blur */}
+                <div className="space-y-1.5">
+                  <div className="flex justify-between text-[0.76rem]">
+                    <span className="text-[#A1A1AA]">Độ mờ hậu cảnh</span>
+                    <span className="text-[#F5F5F7] font-medium tabular-nums">
+                      {appearance.bgBlur}px
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={20}
+                    step={1}
+                    value={appearance.bgBlur}
+                    onChange={(e) => onUpdate({ bgBlur: Number(e.target.value) })}
+                    className="glass-slider"
+                  />
+                </div>
+
+                {/* Card Opacity */}
+                <div className="space-y-1.5">
+                  <div className="flex justify-between text-[0.76rem]">
+                    <span className="text-[#A1A1AA]">Độ đục thẻ kính mờ</span>
+                    <span className="text-[#F5F5F7] font-medium tabular-nums">
+                      {Math.round(appearance.cardOpacity * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.35}
+                    max={0.85}
+                    step={0.01}
+                    value={appearance.cardOpacity}
+                    onChange={(e) => onUpdate({ cardOpacity: Number(e.target.value) })}
+                    className="glass-slider"
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          {activeSection === 'typography' && (
+            <>
+              {/* Font family selection */}
+              <div className="space-y-2">
+                <span className="text-[0.8rem] font-semibold text-[#F5F5F7] block">
+                  Phông chữ tiếng Việt hiện đại
+                </span>
+                <div className="space-y-2">
+                  {FONT_OPTIONS.map((font) => {
+                    const isSelected = appearance.fontFamily === font.id;
+                    return (
+                      <button
+                        key={font.id}
+                        type="button"
+                        onClick={() => onUpdate({ fontFamily: font.id })}
+                        className={`w-full text-left rounded-2xl p-3 border transition ${
+                          isSelected
+                            ? 'bg-blue-500/18 border-blue-400/50'
+                            : 'bg-white/5 border-white/10 hover:bg-white/9'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <div>
+                            <span
+                              className="text-[0.86rem] font-semibold text-[#F5F5F7]"
+                              style={{ fontFamily: font.cssFamily }}
+                            >
+                              {font.name}
+                            </span>
+                            <span className="ml-2 text-[0.7rem] text-[#A1A1AA]">{font.desc}</span>
+                          </div>
+                          {isSelected && (
+                            <span className="w-5 h-5 rounded-full bg-blue-500 text-white flex items-center justify-center shrink-0">
+                              <Check className="w-3 h-3" />
+                            </span>
+                          )}
+                        </div>
+                        <p
+                          className="text-[0.78rem] text-[#E4E4E7] tabular-nums"
+                          style={{ fontFamily: font.cssFamily }}
+                        >
+                          Thứ Ba, 15 thg 12 · 14:00 — Hoàn thành kế hoạch
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Font Scale */}
+              <div className="space-y-2">
+                <span className="text-[0.8rem] font-semibold text-[#F5F5F7] block">
+                  Cỡ chữ hiển thị
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {SCALE_OPTIONS.map((opt) => {
+                    const isSelected = appearance.fontScale === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => onUpdate({ fontScale: opt.id })}
+                        className={`py-2.5 px-2 rounded-xl border text-center transition ${
+                          isSelected
+                            ? 'bg-blue-500/22 border-blue-400/55 text-white'
+                            : 'bg-white/5 border-white/10 text-[#A1A1AA] hover:text-white'
+                        }`}
+                      >
+                        <div className="text-[0.8rem] font-medium">{opt.label}</div>
+                        <div className="text-[0.68rem] opacity-75 tabular-nums">{opt.pct}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Font Weight */}
+              <div className="space-y-2">
+                <span className="text-[0.8rem] font-semibold text-[#F5F5F7] block">
+                  Độ dày nét chữ
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {WEIGHT_OPTIONS.map((opt) => {
+                    const isSelected = appearance.fontWeightStyle === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => onUpdate({ fontWeightStyle: opt.id })}
+                        className={`py-2.5 px-2 rounded-xl border text-[0.78rem] transition ${
+                          isSelected
+                            ? 'bg-blue-500/22 border-blue-400/55 text-white font-medium'
+                            : 'bg-white/5 border-white/10 text-[#A1A1AA] hover:text-white'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
+
+          {activeSection === 'data' && (
+            <div className="space-y-3">
+              {/* Web Notifications */}
+              <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5 flex items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-400/25 flex items-center justify-center text-amber-300 shrink-0 mt-0.5">
+                    {notifPermission === 'granted' ? (
+                      <Bell className="w-4 h-4" />
+                    ) : (
+                      <BellOff className="w-4 h-4" />
+                    )}
+                  </div>
+                  <div>
+                    <div className="text-[0.84rem] font-semibold text-[#F5F5F7]">
+                      Thông báo trình duyệt
+                    </div>
+                    <p className="text-[0.74rem] text-[#A1A1AA] mt-0.5">
+                      {notifPermission === 'granted'
+                        ? 'Đã bật nhắc nhở khi có việc sắp đến giờ.'
+                        : notifPermission === 'denied'
+                          ? 'Trình duyệt đang chặn thông báo. Hãy bật lại trong cài đặt trình duyệt.'
+                          : notifPermission === 'unsupported'
+                            ? 'Thiết bị này không hỗ trợ Web Notification.'
+                            : 'Nhận thông báo nhẹ nhàng khi sắp đến giờ công việc hoặc sự kiện.'}
+                    </p>
+                  </div>
+                </div>
+                {notifPermission === 'default' && (
+                  <button
+                    type="button"
+                    onClick={onRequestNotif}
+                    className="px-3 py-1.5 rounded-xl bg-blue-500/25 hover:bg-blue-500/35 border border-blue-400/40 text-blue-100 text-[0.76rem] font-medium shrink-0 transition"
+                  >
+                    Bật ngay
+                  </button>
+                )}
+              </div>
+
+              {/* Seed Data Management */}
+              <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5 space-y-2.5">
+                <div className="text-[0.84rem] font-semibold text-[#F5F5F7]">
+                  Quản lý dữ liệu mẫu
+                </div>
+                <p className="text-[0.74rem] text-[#A1A1AA]">
+                  Ứng dụng đi kèm bộ công việc và sự kiện mẫu để bạn trải nghiệm ngay. Bạn có thể xóa sạch dữ liệu mẫu khi bắt đầu sử dụng thực tế.
+                </p>
+                <div className="flex gap-2 pt-1">
+                  {hasSeedData ? (
+                    <button
+                      type="button"
+                      onClick={onClearSeedData}
+                      className="flex-1 py-2 px-3 rounded-xl bg-rose-500/18 hover:bg-rose-500/28 border border-rose-400/35 text-rose-200 text-[0.78rem] font-medium flex items-center justify-center gap-1.5 transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Xóa dữ liệu mẫu</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={onRestoreSeedData}
+                      className="flex-1 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[#F5F5F7] text-[0.78rem] font-medium flex items-center justify-center gap-1.5 transition"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Tạo lại dữ liệu mẫu</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
