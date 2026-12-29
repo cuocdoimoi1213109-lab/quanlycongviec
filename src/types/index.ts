@@ -5,6 +5,9 @@ export type TabId = 'today' | 'matrix' | 'month';
 export type FontFamilyId = 'be_vietnam' | 'plus_jakarta' | 'inter' | 'lexend' | 'system';
 export type FontScaleId = 'compact' | 'comfortable' | 'large';
 export type FontWeightStyleId = 'light' | 'regular' | 'medium';
+export type ScreenDisplayPresetId = 'month_overview' | 'priority_matrix' | 'daily_agenda';
+export type ScreenTargetModeId = 'lock_screen' | 'home_screen';
+export type ScreenAspectRatioId = 'auto' | '9:19.5' | '9:20' | '9:16';
 
 export interface Task {
   id: string;
@@ -50,6 +53,11 @@ export interface AppearanceSettings {
   fontFamily: FontFamilyId;
   fontScale: FontScaleId;
   fontWeightStyle: FontWeightStyleId;
+  showLunarCalendar: boolean;
+  highlightLunarSpecialDays: boolean;
+  screenDisplayPreset: ScreenDisplayPresetId;
+  screenTargetMode: ScreenTargetModeId;
+  screenAspectRatio: ScreenAspectRatioId;
 }
 
 export const PRIORITY_CONFIG: Record<
@@ -124,4 +132,9 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   fontFamily: 'be_vietnam',
   fontScale: 'comfortable',
   fontWeightStyle: 'regular',
+  showLunarCalendar: true,
+  highlightLunarSpecialDays: true,
+  screenDisplayPreset: 'month_overview',
+  screenTargetMode: 'lock_screen',
+  screenAspectRatio: '9:19.5',
 };

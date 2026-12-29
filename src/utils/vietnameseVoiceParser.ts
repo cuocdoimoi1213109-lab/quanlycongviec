@@ -1,5 +1,6 @@
 import { EVENT_COLORS, PriorityLevel } from '../types';
 import { addDays, getMondayIndex, pad2, toDateKey } from './dateUtils';
+import { resolveUpcomingLunarToSolar } from './vietnameseLunar';
 
 export interface ParsedVoiceResult {
   rawText: string;
@@ -368,6 +369,58 @@ export function parseVietnameseVoiceInput(
   void timeUnit;
 
   // 6. SINGLE DATE EXTRACTION (if no multi-day range matched)
+  // 6.0 Vietnamese Lunar dates first (so "ngày 15 tháng 8 âm" or "rằm tháng này" doesn't get caught as solar)
+  if (!hasExplicitDate) {
+    // 6.0a "ngày X tháng Y âm [lịch]" or "mùng X tháng Y âm [lịch]" or "rằm tháng Y [âm]"
+    const lunarFullRe =
+      /(?:vào\s+)?(?:(?:ngày\s+|mùng\s+|mồng\s+)?(\d{1,2})|(rằm))\s*(?:tháng|thg)\s*(\d{1,2})\s*(?:âm(?:\s+lịch)?|âl)(?=\s|[.,!?]|$)/i;
+    const mLunarFull = working.match(lunarFullRe);
+    if (mLunarFull) {
+      const lDay = mLunarFull[2] ? 15 : parseInt(mLunarFull[1], 10);
+      const lMonth = parseInt(mLunarFull[3], 10);
+      const resolved = resolveUpcomingLunarToSolar(lDay, lMonth, referenceDate);
+      if (resolved) {
+        startDate = resolved;
+        endDate = resolved;
+        hasExplicitDate = true;
+        working = stripMatch(working, mLunarFull[0]);
+      }
+    }
+  }
+
+  if (!hasExplicitDate) {
+    // 6.0b "rằm tháng này" / "rằm âm lịch" / "rằm"
+    const lunarRamRe =
+      /(?:vào\s+)?(?:ngày\s+)?rằm(?:\s+tháng\s+này|\s+âm(?:\s+lịch)?|\s+âl)?(?=\s|[.,!?]|$)/i;
+    const mRam = working.match(lunarRamRe);
+    if (mRam) {
+      const resolved = resolveUpcomingLunarToSolar(15, null, referenceDate);
+      if (resolved) {
+        startDate = resolved;
+        endDate = resolved;
+        hasExplicitDate = true;
+        working = stripMatch(working, mRam[0]);
+      }
+    }
+  }
+
+  if (!hasExplicitDate) {
+    // 6.0c "mùng 1 âm lịch" / "ngày 15 âm lịch" / "15 âm"
+    const lunarDayOnlyRe =
+      /(?:vào\s+)?(?:ngày\s+|mùng\s+|mồng\s+)?(\d{1,2})\s*(?:âm(?:\s+lịch)?|âl)(?=\s|[.,!?]|$)/i;
+    const mLunarDay = working.match(lunarDayOnlyRe);
+    if (mLunarDay) {
+      const lDay = parseInt(mLunarDay[1], 10);
+      const resolved = resolveUpcomingLunarToSolar(lDay, null, referenceDate);
+      if (resolved) {
+        startDate = resolved;
+        endDate = resolved;
+        hasExplicitDate = true;
+        working = stripMatch(working, mLunarDay[0]);
+      }
+    }
+  }
+
   if (!hasExplicitDate) {
     // 6a. Explicit DD/MM
     const slashDateRe = /(?:vào\s+)?(?:ngày\s+)?(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?(?=\s|[.,!?]|$)/i;

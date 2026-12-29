@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppearanceSettings,
   CalendarEvent,
@@ -25,6 +25,12 @@ export interface ActiveReminder {
   title: string;
   timeText: string;
   minutesAway: number;
+}
+
+export interface UndoSnapshot {
+  message: string;
+  prevTasks: Task[];
+  prevEvents: CalendarEvent[];
 }
 
 function loadJSON<T>(key: string, fallback: T): T {
@@ -62,10 +68,45 @@ export function useAppState() {
   const [customWallpaperUrls, setCustomWallpaperUrls] = useState<Record<string, string>>({});
   const [activeReminder, setActiveReminder] = useState<ActiveReminder | null>(null);
   const [dismissedReminders, setDismissedReminders] = useState<Set<string>>(() => new Set());
+  const [undoSnapshot, setUndoSnapshot] = useState<UndoSnapshot | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() => {
     if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
     return Notification.permission;
   });
+
+  const pushUndoSnapshot = useCallback(
+    (message: string, prevTasks: Task[], prevEvents: CalendarEvent[]) => {
+      if (undoTimerRef.current) {
+        window.clearTimeout(undoTimerRef.current);
+      }
+      setUndoSnapshot({ message, prevTasks, prevEvents });
+      undoTimerRef.current = window.setTimeout(() => {
+        setUndoSnapshot(null);
+        undoTimerRef.current = null;
+      }, 6000);
+    },
+    []
+  );
+
+  const performUndo = useCallback(() => {
+    if (!undoSnapshot) return;
+    if (undoTimerRef.current) {
+      window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+    setTasks(undoSnapshot.prevTasks);
+    setEvents(undoSnapshot.prevEvents);
+    setUndoSnapshot(null);
+  }, [undoSnapshot]);
+
+  const dismissUndo = useCallback(() => {
+    if (undoTimerRef.current) {
+      window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+    setUndoSnapshot(null);
+  }, []);
 
   // Persist tasks
   useEffect(() => {
@@ -265,9 +306,15 @@ export function useAppState() {
     setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
   }, []);
 
-  const deleteTask = useCallback((taskId: string) => {
-    setTasks((prev) => prev.filter((t) => t.id !== taskId));
-  }, []);
+  const deleteTask = useCallback(
+    (taskId: string) => {
+      const target = tasks.find((t) => t.id === taskId);
+      if (!target) return;
+      pushUndoSnapshot(`Đã xóa “${target.title}”`, tasks, events);
+      setTasks((prev) => prev.filter((t) => t.id !== taskId));
+    },
+    [tasks, events, pushUndoSnapshot]
+  );
 
   // Event CRUD
   const addEvent = useCallback((event: Omit<CalendarEvent, 'id'>) => {
@@ -282,9 +329,56 @@ export function useAppState() {
     setEvents((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
   }, []);
 
-  const deleteEvent = useCallback((eventId: string) => {
-    setEvents((prev) => prev.filter((e) => e.id !== eventId));
-  }, []);
+  const deleteEvent = useCallback(
+    (eventId: string) => {
+      const target = events.find((e) => e.id === eventId);
+      if (!target) return;
+      pushUndoSnapshot(`Đã xóa sự kiện “${target.title}”`, tasks, events);
+      setEvents((prev) => prev.filter((e) => e.id !== eventId));
+    },
+    [tasks, events, pushUndoSnapshot]
+  );
+
+  const deleteManyItems = useCallback(
+    (taskIds: string[], eventIds: string[], label?: string) => {
+      const total = taskIds.length + eventIds.length;
+      if (total === 0) return;
+      const taskSet = new Set(taskIds);
+      const eventSet = new Set(eventIds);
+      pushUndoSnapshot(label || `Đã xóa ${total} mục`, tasks, events);
+      if (taskSet.size > 0) {
+        setTasks((prev) => prev.filter((t) => !taskSet.has(t.id)));
+      }
+      if (eventSet.size > 0) {
+        setEvents((prev) => prev.filter((e) => !eventSet.has(e.id)));
+      }
+    },
+    [tasks, events, pushUndoSnapshot]
+  );
+
+  const convertTaskToEvent = useCallback(
+    (taskId: string, eventData: Omit<CalendarEvent, 'id'>) => {
+      setTasks((prev) => prev.filter((t) => t.id !== taskId));
+      const newEvent: CalendarEvent = {
+        ...eventData,
+        id: `ev-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      };
+      setEvents((prev) => [newEvent, ...prev]);
+    },
+    []
+  );
+
+  const convertEventToTask = useCallback(
+    (eventId: string, taskData: Omit<Task, 'id'>) => {
+      setEvents((prev) => prev.filter((e) => e.id !== eventId));
+      const newTask: Task = {
+        ...taskData,
+        id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      };
+      setTasks((prev) => [newTask, ...prev]);
+    },
+    []
+  );
 
   // Appearance & Wallpapers
   const updateAppearance = useCallback((patch: Partial<AppearanceSettings>) => {
@@ -371,6 +465,7 @@ export function useAppState() {
     appearance,
     customWallpaperUrls,
     activeReminder,
+    undoSnapshot,
     notifPermission,
     hasSeedData,
     toggleTask,
@@ -380,6 +475,11 @@ export function useAppState() {
     addEvent,
     updateEvent,
     deleteEvent,
+    deleteManyItems,
+    convertTaskToEvent,
+    convertEventToTask,
+    performUndo,
+    dismissUndo,
     updateAppearance,
     resetAppearance,
     uploadCustomWallpapers,

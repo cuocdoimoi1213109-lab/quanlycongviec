@@ -91,6 +91,25 @@ const cases: { name: string; input: string; check: (r: ReturnType<typeof parseVi
       assert.equal(r.startTime, '19:00');
     },
   },
+  {
+    name: 'Đi chùa rằm tháng này 8 giờ sáng',
+    input: 'Đi chùa rằm tháng này 8 giờ sáng',
+    check: (r) => {
+      assert.equal(r.kind, 'task');
+      assert.equal(r.title, 'Đi chùa');
+      assert.equal(r.startDate, '2026-12-23'); // 15/11/2026 ÂL
+      assert.equal(r.startTime, '08:00');
+    },
+  },
+  {
+    name: 'Cúng ông Táo ngày 23 tháng 12 âm lịch',
+    input: 'Cúng ông Táo ngày 23 tháng 12 âm lịch',
+    check: (r) => {
+      assert.equal(r.kind, 'task');
+      assert.equal(r.title, 'Cúng ông Táo');
+      assert.equal(r.startDate, '2027-01-30'); // 23/12/2026 ÂL
+    },
+  },
 ];
 
 let passed = 0;

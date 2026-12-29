@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   ImagePlus,
+  Moon,
   Palette,
   RotateCcw,
   Sparkles,
@@ -548,6 +549,65 @@ export const AppearanceStudio: React.FC<AppearanceStudioProps> = ({
 
           {activeSection === 'data' && (
             <div className="space-y-3">
+              {/* Lunar Calendar Settings */}
+              <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5 space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-400/25 flex items-center justify-center text-amber-300 shrink-0">
+                    <Moon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-[0.84rem] font-semibold text-[#F5F5F7]">
+                      Lịch Âm Việt Nam (UTC+7)
+                    </div>
+                    <p className="text-[0.72rem] text-[#A1A1AA]">
+                      Chuẩn thiên văn Hồ Ngọc Đức kèm Can Chi & Lễ Tết
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-[0.8rem] text-[#F5F5F7]">Hiển thị Lịch Âm toàn app</span>
+                  <button
+                    type="button"
+                    onClick={() => onUpdate({ showLunarCalendar: !appearance.showLunarCalendar })}
+                    className={`w-11 h-6 rounded-full p-0.5 transition ${
+                      appearance.showLunarCalendar ? 'bg-blue-500' : 'bg-white/15'
+                    }`}
+                  >
+                    <span
+                      className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                        appearance.showLunarCalendar ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {appearance.showLunarCalendar && (
+                  <div className="flex items-center justify-between pt-1 border-t border-white/8">
+                    <span className="text-[0.78rem] text-[#A1A1AA]">
+                      Nổi bật ngày Mùng 1, Rằm & Lễ Tết
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdate({
+                          highlightLunarSpecialDays: !appearance.highlightLunarSpecialDays,
+                        })
+                      }
+                      className={`w-11 h-6 rounded-full p-0.5 transition ${
+                        appearance.highlightLunarSpecialDays ? 'bg-amber-500' : 'bg-white/15'
+                      }`}
+                    >
+                      <span
+                        className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                          appearance.highlightLunarSpecialDays ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                )}
+              </div>
+
               {/* Web Notifications */}
               <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5 flex items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5">

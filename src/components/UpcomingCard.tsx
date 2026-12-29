@@ -12,11 +12,14 @@ import {
   isTaskOverdue,
   parseDateKey,
 } from '../utils/dateUtils';
+import { getLunarDate } from '../utils/vietnameseLunar';
 
 interface UpcomingCardProps {
   tasks: Task[];
   events: CalendarEvent[];
   selectedDate: string;
+  showLunar?: boolean;
+  highlightLunarSpecial?: boolean;
   onJumpToDate: (dateKey: string) => void;
   onToggleTask: (taskId: string) => void;
   onEditTask: (task: Task) => void;
@@ -26,6 +29,8 @@ export const UpcomingCard: React.FC<UpcomingCardProps> = ({
   tasks,
   events,
   selectedDate,
+  showLunar = true,
+  highlightLunarSpecial = true,
   onJumpToDate,
   onToggleTask,
   onEditTask,
@@ -76,6 +81,8 @@ export const UpcomingCard: React.FC<UpcomingCardProps> = ({
                 const hasItems =
                   tasks.some((t) => !t.completed && t.dueDate === dateKey) ||
                   events.some((ev) => isEventOnDate(ev, dateKey));
+                const isLunarGold =
+                  showLunar && highlightLunarSpecial && getLunarDate(dateKey).isSpecialDay;
 
                 return (
                   <button
@@ -91,13 +98,18 @@ export const UpcomingCard: React.FC<UpcomingCardProps> = ({
                     }`}
                   >
                     <span className="leading-none">{d.getDate()}</span>
-                    {hasItems && (
-                      <span
-                        className={`w-1 h-1 rounded-full mt-0.5 ${
-                          isToday ? 'bg-blue-600' : 'bg-blue-400/85'
-                        }`}
-                      />
-                    )}
+                    <span className="flex items-center gap-[2px] mt-0.5 h-1">
+                      {hasItems && (
+                        <span
+                          className={`w-1 h-1 rounded-full ${
+                            isToday ? 'bg-blue-600' : 'bg-blue-400/85'
+                          }`}
+                        />
+                      )}
+                      {isLunarGold && (
+                        <span className="w-1 h-1 rounded-full bg-amber-300/90" />
+                      )}
+                    </span>
                   </button>
                 );
               })}

@@ -12,6 +12,7 @@ import {
   isMultiDayEvent,
   parseDateKey,
 } from '../utils/dateUtils';
+import { getLunarDate } from '../utils/vietnameseLunar';
 
 interface WeekStripProps {
   selectedDate: string;
@@ -19,6 +20,8 @@ interface WeekStripProps {
   events: CalendarEvent[];
   tasks: Task[];
   mode?: 'agenda' | 'expanded';
+  showLunar?: boolean;
+  highlightLunarSpecial?: boolean;
 }
 
 export const WeekStrip: React.FC<WeekStripProps> = ({
@@ -27,6 +30,8 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
   events,
   tasks,
   mode = 'agenda',
+  showLunar = true,
+  highlightLunarSpecial = true,
 }) => {
   const todayKey = getTodayKey();
   const weekStart = getWeekStartKey(selectedDate);
@@ -91,6 +96,8 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
           const d = parseDateKey(dateKey);
           const isSelected = dateKey === selectedDate;
           const isToday = dateKey === todayKey;
+          const lunar = showLunar ? getLunarDate(dateKey) : null;
+          const isLunarSpecial = Boolean(lunar && highlightLunarSpecial && lunar.isSpecialDay);
 
           const daySingleEvents = events.filter(
             (ev) => !isMultiDayEvent(ev) && isEventOnDate(ev, dateKey)
@@ -141,6 +148,18 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
               >
                 {d.getDate()}
               </span>
+
+              {lunar && (
+                <span
+                  className={`text-[0.58rem] tabular-nums leading-none mt-0.5 ${
+                    isLunarSpecial
+                      ? 'text-amber-300 font-semibold'
+                      : 'text-[#A1A1AA]/85'
+                  }`}
+                >
+                  {lunar.lunarDay === 1 ? `${lunar.lunarDay}/${lunar.lunarMonth}` : lunar.lunarDay}
+                </span>
+              )}
 
               {mode === 'expanded' ? (
                 <div className="mt-1.5 min-h-[18px] flex flex-col items-center justify-center">

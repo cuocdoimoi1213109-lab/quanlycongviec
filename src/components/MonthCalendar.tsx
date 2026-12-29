@@ -10,6 +10,7 @@ import {
   isMultiDayEvent,
   parseDateKey,
 } from '../utils/dateUtils';
+import { getLunarDate, getLunarMonthRangeLabel } from '../utils/vietnameseLunar';
 
 interface MonthCalendarProps {
   year: number;
@@ -18,6 +19,8 @@ interface MonthCalendarProps {
   events: CalendarEvent[];
   tasks: Task[];
   onSelectDay: (dateKey: string) => void;
+  showLunar?: boolean;
+  highlightLunarSpecial?: boolean;
 }
 
 interface SpanSegment {
@@ -35,10 +38,13 @@ export const MonthCalendar: React.FC<MonthCalendarProps> = ({
   events,
   tasks,
   onSelectDay,
+  showLunar = true,
+  highlightLunarSpecial = true,
 }) => {
   const todayKey = getTodayKey();
   const weeks = getMonthGrid(year, monthIndex);
   const totalIncompleteTasks = tasks.filter((t) => !t.completed).length;
+  const lunarRangeLabel = showLunar ? getLunarMonthRangeLabel(year, monthIndex) : '';
 
   const handlePrevMonth = () => {
     if (monthIndex === 0) onChangeMonth(year - 1, 11);
@@ -62,16 +68,23 @@ export const MonthCalendar: React.FC<MonthCalendarProps> = ({
     <div className="glass-card rounded-[20px] p-3 space-y-2.5">
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-0.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <h2 className="text-[0.98rem] font-semibold text-[#F5F5F7] tabular-nums truncate">
-            {formatMonthYear(year, monthIndex)}
-          </h2>
-          <span
-            className="px-2 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-[0.68rem] font-semibold text-blue-200 tabular-nums shrink-0"
-            title="Tổng số công việc chưa hoàn thành"
-          >
-            {totalIncompleteTasks} việc
-          </span>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h2 className="text-[0.98rem] font-semibold text-[#F5F5F7] tabular-nums truncate">
+              {formatMonthYear(year, monthIndex)}
+            </h2>
+            <span
+              className="px-2 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-[0.68rem] font-semibold text-blue-200 tabular-nums shrink-0"
+              title="Tổng số công việc chưa hoàn thành"
+            >
+              {totalIncompleteTasks} việc
+            </span>
+          </div>
+          {showLunar && lunarRangeLabel && (
+            <div className="text-[0.66rem] text-amber-200/80 tabular-nums mt-0.5">
+              {lunarRangeLabel}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
@@ -207,13 +220,15 @@ export const MonthCalendar: React.FC<MonthCalendarProps> = ({
 
                   const visibleItems = combined.slice(0, 3);
                   const overflow = Math.max(0, combined.length - 3);
+                  const lunar = showLunar ? getLunarDate(dateKey) : null;
+                  const isLunarSpecial = Boolean(lunar && highlightLunarSpecial && lunar.isSpecialDay);
 
                   return (
                     <button
                       key={dateKey}
                       type="button"
                       onClick={() => onSelectDay(dateKey)}
-                      className={`min-h-[72px] rounded-xl p-1 flex flex-col items-stretch text-left border transition ${
+                      className={`min-h-[76px] rounded-xl p-1 flex flex-col items-stretch text-left border transition ${
                         isToday
                           ? 'bg-blue-500/18 border-blue-400/50'
                           : inMonth
@@ -221,7 +236,7 @@ export const MonthCalendar: React.FC<MonthCalendarProps> = ({
                             : 'bg-transparent border-transparent opacity-40 hover:opacity-70'
                       }`}
                     >
-                      <div className="flex items-center justify-between mb-1">
+                      <div className="flex items-baseline justify-between gap-0.5 mb-1">
                         <span
                           className={`text-[0.68rem] font-semibold tabular-nums leading-none px-1 py-0.5 rounded-md ${
                             isToday
@@ -233,6 +248,17 @@ export const MonthCalendar: React.FC<MonthCalendarProps> = ({
                         >
                           {d.getDate()}
                         </span>
+                        {lunar && (
+                          <span
+                            className={`text-[0.52rem] tabular-nums leading-none truncate ${
+                              isLunarSpecial
+                                ? 'text-amber-300 font-semibold'
+                                : 'text-[#A1A1AA]/75'
+                            }`}
+                          >
+                            {lunar.compactLabel}
+                          </span>
+                        )}
                       </div>
 
                       <div className="space-y-[3px] flex-1 min-w-0">

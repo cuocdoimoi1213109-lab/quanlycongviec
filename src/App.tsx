@@ -6,11 +6,14 @@ import {
   Mic,
   Palette,
   Plus,
+  Smartphone,
+  Trash2,
 } from 'lucide-react';
 import { CalendarEvent, PriorityLevel, TabId, Task } from './types';
 import { useAppState } from './hooks/useAppState';
 import { WALLPAPER_PRESETS } from './utils/wallpaperStorage';
 import { formatFullViDate, getTodayKey, parseDateKey } from './utils/dateUtils';
+import { getLunarDate } from './utils/vietnameseLunar';
 import { ParsedVoiceResult } from './utils/vietnameseVoiceParser';
 import { WeekStrip } from './components/WeekStrip';
 import { DailyAgenda } from './components/DailyAgenda';
@@ -24,6 +27,9 @@ import { VoiceInputSheet } from './components/VoiceInputSheet';
 import { DayDetailSheet } from './components/DayDetailSheet';
 import { QuadrantSheet } from './components/QuadrantSheet';
 import { ReminderToast } from './components/ReminderToast';
+import { BulkDeleteModal } from './components/BulkDeleteModal';
+import { UndoToast } from './components/UndoToast';
+import { LiveStandByOverlay, PhoneScreenStudio } from './components/PhoneScreenStudio';
 
 export default function App() {
   const {
@@ -32,6 +38,7 @@ export default function App() {
     appearance,
     customWallpaperUrls,
     activeReminder,
+    undoSnapshot,
     notifPermission,
     hasSeedData,
     toggleTask,
@@ -41,6 +48,11 @@ export default function App() {
     addEvent,
     updateEvent,
     deleteEvent,
+    deleteManyItems,
+    convertTaskToEvent,
+    convertEventToTask,
+    performUndo,
+    dismissUndo,
     updateAppearance,
     resetAppearance,
     uploadCustomWallpapers,
@@ -53,6 +65,7 @@ export default function App() {
 
   const todayKey = getTodayKey();
   const todayDate = parseDateKey(todayKey);
+  const lunarToday = getLunarDate(todayKey);
 
   const [activeTab, setActiveTab] = useState<TabId>('today');
   const [selectedDate, setSelectedDate] = useState<string>(todayKey);
@@ -61,6 +74,9 @@ export default function App() {
 
   // Modals & Sheets
   const [isAppearanceOpen, setIsAppearanceOpen] = useState(false);
+  const [isPhoneStudioOpen, setIsPhoneStudioOpen] = useState(false);
+  const [isStandByOpen, setIsStandByOpen] = useState(false);
+  const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
   const [isVoiceOpen, setIsVoiceOpen] = useState(false);
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
   const [modalDefaultDate, setModalDefaultDate] = useState<string>(todayKey);
@@ -168,6 +184,11 @@ export default function App() {
         ? 'Ưu tiên & Sắp tới'
         : 'Lịch tháng';
 
+  const bulkDeleteAnchor =
+    activeTab === 'month'
+      ? `${calendarYear}-${String(calendarMonth + 1).padStart(2, '0')}-01`
+      : selectedDate;
+
   return (
     <div className="relative min-h-dvh w-full overflow-x-hidden flex justify-center">
       {/* Fullscreen Live Wallpaper Layer */}
@@ -188,28 +209,49 @@ export default function App() {
         }}
       />
 
-      {/* Mobile-First Container (iPhone-proportioned on Desktop, edge-to-edge on Mobile) */}
+      {/* Mobile-First Container */}
       <div className="relative z-10 w-full max-w-[460px] min-h-dvh flex flex-col px-3.5 pt-3 pb-28 sm:my-4 sm:min-h-[calc(100dvh-2rem)] sm:rounded-[34px] sm:border sm:border-white/12 sm:bg-black/10 sm:shadow-2xl">
-        {/* Top Header */}
+        {/* Top Header with 3 Utility Buttons: Phone Screen, Bulk Delete, Appearance */}
         <header className="flex items-center justify-between gap-2 pb-3 px-0.5">
           <div className="min-w-0">
-            <h1 className="text-[1.28rem] font-bold tracking-tight text-[#F5F5F7] text-legible leading-tight">
+            <h1 className="text-[1.24rem] font-bold tracking-tight text-[#F5F5F7] text-legible leading-tight truncate">
               {headerTitle}
             </h1>
-            <p className="text-[0.74rem] text-[#E4E4E7]/80 text-legible capitalize tabular-nums mt-0.5">
-              {formatFullViDate(todayKey)} · {incompleteTotal} việc chưa xong
+            <p className="text-[0.72rem] text-[#E4E4E7]/85 text-legible capitalize tabular-nums mt-0.5 truncate">
+              {formatFullViDate(todayKey)}
+              {appearance.showLunarCalendar ? ` · ${lunarToday.shortLabel} ÂL` : ''} · {incompleteTotal} việc
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setIsAppearanceOpen(true)}
-            className="w-10 h-10 rounded-2xl glass-card flex items-center justify-center text-[#F5F5F7] hover:bg-white/15 active:scale-95 transition shrink-0"
-            title="Studio Giao diện (Hình nền & Phông chữ)"
-            aria-label="Mở Studio Giao diện"
-          >
-            <Palette className="w-[18px] h-[18px]" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsPhoneStudioOpen(true)}
+              className="w-9 h-9 rounded-2xl glass-card flex items-center justify-center text-indigo-200 hover:bg-white/15 active:scale-95 transition"
+              title="Hiển thị ra Màn hình điện thoại (Ảnh nền / StandBy / PWA)"
+              aria-label="Hiển thị ra Màn hình điện thoại"
+            >
+              <Smartphone className="w-[17px] h-[17px]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsBulkDeleteOpen(true)}
+              className="w-9 h-9 rounded-2xl glass-card flex items-center justify-center text-rose-200/90 hover:bg-white/15 active:scale-95 transition"
+              title="Dọn dẹp / Xóa theo Ngày, Tuần, Tháng, Năm"
+              aria-label="Dọn dẹp theo thời gian"
+            >
+              <Trash2 className="w-[16px] h-[16px]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsAppearanceOpen(true)}
+              className="w-9 h-9 rounded-2xl glass-card flex items-center justify-center text-[#F5F5F7] hover:bg-white/15 active:scale-95 transition"
+              title="Studio Giao diện (Hình nền, Phông chữ & Lịch Âm)"
+              aria-label="Mở Studio Giao diện"
+            >
+              <Palette className="w-[17px] h-[17px]" />
+            </button>
+          </div>
         </header>
 
         {/* Smart Reminder Banner */}
@@ -230,14 +272,20 @@ export default function App() {
                 events={events}
                 tasks={tasks}
                 mode="agenda"
+                showLunar={appearance.showLunarCalendar}
+                highlightLunarSpecial={appearance.highlightLunarSpecialDays}
               />
               <DailyAgenda
                 selectedDate={selectedDate}
                 events={events}
                 tasks={tasks}
+                showLunar={appearance.showLunarCalendar}
                 onToggleTask={toggleTask}
                 onEditTask={openEditTask}
                 onEditEvent={openEditEvent}
+                onDeleteTask={deleteTask}
+                onDeleteEvent={deleteEvent}
+                onDeleteMany={deleteManyItems}
                 onQuickAddForDate={openAddModal}
               />
             </>
@@ -249,6 +297,8 @@ export default function App() {
                 tasks={tasks}
                 events={events}
                 selectedDate={selectedDate}
+                showLunar={appearance.showLunarCalendar}
+                highlightLunarSpecial={appearance.highlightLunarSpecialDays}
                 onJumpToDate={handleJumpToDate}
                 onToggleTask={toggleTask}
                 onEditTask={openEditTask}
@@ -259,6 +309,8 @@ export default function App() {
                 events={events}
                 tasks={tasks}
                 mode="expanded"
+                showLunar={appearance.showLunarCalendar}
+                highlightLunarSpecial={appearance.highlightLunarSpecialDays}
               />
               <EisenhowerMatrix
                 tasks={tasks}
@@ -282,11 +334,16 @@ export default function App() {
                 events={events}
                 tasks={tasks}
                 onSelectDay={setMonthDetailDate}
+                showLunar={appearance.showLunarCalendar}
+                highlightLunarSpecial={appearance.highlightLunarSpecialDays}
               />
             </>
           )}
         </main>
       </div>
+
+      {/* Undo Toast (6s snapshot restore) */}
+      <UndoToast snapshot={undoSnapshot} onUndo={performUndo} onDismiss={dismissUndo} />
 
       {/* Floating Glassmorphism Bottom Navigation */}
       <nav
@@ -358,10 +415,47 @@ export default function App() {
         </div>
       </nav>
 
+      {/* Phone Screen Studio (PNG Export + StandBy + PWA) */}
+      <PhoneScreenStudio
+        isOpen={isPhoneStudioOpen}
+        onClose={() => setIsPhoneStudioOpen(false)}
+        appearance={appearance}
+        backgroundStyle={backgroundStyle}
+        onUpdateAppearance={updateAppearance}
+        tasks={tasks}
+        events={events}
+        selectedDate={selectedDate}
+        onToggleTask={toggleTask}
+        onEnterStandBy={() => setIsStandByOpen(true)}
+      />
+
+      {/* Fullscreen Live StandBy Mode */}
+      <LiveStandByOverlay
+        isOpen={isStandByOpen}
+        onExit={() => setIsStandByOpen(false)}
+        appearance={appearance}
+        backgroundStyle={backgroundStyle}
+        tasks={tasks}
+        events={events}
+        selectedDate={selectedDate}
+        onToggleTask={toggleTask}
+      />
+
+      {/* Bulk Delete Modal (Day / Week / Month / Year) */}
+      <BulkDeleteModal
+        isOpen={isBulkDeleteOpen}
+        onClose={() => setIsBulkDeleteOpen(false)}
+        anchorDate={bulkDeleteAnchor}
+        tasks={tasks}
+        events={events}
+        onConfirmDelete={deleteManyItems}
+      />
+
       {/* Voice Input Bottom Sheet */}
       <VoiceInputSheet
         isOpen={isVoiceOpen}
         onClose={() => setIsVoiceOpen(false)}
+        showLunar={appearance.showLunarCalendar}
         onSaveTask={addTask}
         onSaveEvent={addEvent}
         onOpenDetailedModal={openDetailedModalFromVoice}
@@ -396,6 +490,8 @@ export default function App() {
         onDeleteTask={deleteTask}
         onSaveEvent={handleSaveEvent}
         onDeleteEvent={deleteEvent}
+        onConvertTaskToEvent={convertTaskToEvent}
+        onConvertEventToTask={convertEventToTask}
       />
 
       {/* Month Calendar Day Detail Bottom Sheet */}
@@ -403,10 +499,13 @@ export default function App() {
         dateKey={monthDetailDate}
         events={events}
         tasks={tasks}
+        showLunar={appearance.showLunarCalendar}
         onClose={() => setMonthDetailDate(null)}
         onToggleTask={toggleTask}
         onEditTask={openEditTask}
         onEditEvent={openEditEvent}
+        onDeleteTask={deleteTask}
+        onDeleteEvent={deleteEvent}
         onAddForDate={openAddModal}
       />
 
@@ -417,6 +516,8 @@ export default function App() {
         onClose={() => setActiveQuadrant(null)}
         onToggleTask={toggleTask}
         onEditTask={openEditTask}
+        onDeleteTask={deleteTask}
+        onDeleteMany={deleteManyItems}
         onQuickAddTask={handleQuickAddQuadrantTask}
       />
     </div>

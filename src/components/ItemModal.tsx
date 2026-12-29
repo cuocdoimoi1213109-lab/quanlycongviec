@@ -26,6 +26,8 @@ interface ItemModalProps {
   onDeleteTask: (taskId: string) => void;
   onSaveEvent: (eventData: Omit<CalendarEvent, 'id'>, existingId?: string) => void;
   onDeleteEvent: (eventId: string) => void;
+  onConvertTaskToEvent?: (taskId: string, eventData: Omit<CalendarEvent, 'id'>) => void;
+  onConvertEventToTask?: (eventId: string, taskData: Omit<Task, 'id'>) => void;
 }
 
 const PRIORITIES: PriorityLevel[] = ['urgent_important', 'important', 'urgent', 'later'];
@@ -42,6 +44,8 @@ export const ItemModal: React.FC<ItemModalProps> = ({
   onDeleteTask,
   onSaveEvent,
   onDeleteEvent,
+  onConvertTaskToEvent,
+  onConvertEventToTask,
 }) => {
   const isEditing = Boolean(editingTask || editingEvent);
   const [mode, setMode] = useState<'task' | 'event'>(defaultMode);
@@ -235,36 +239,41 @@ export const ItemModal: React.FC<ItemModalProps> = ({
     if (!trimmed) return;
 
     if (mode === 'task') {
-      onSaveTask(
-        {
-          title: trimmed,
-          note: note.trim(),
-          priority,
-          dueDate,
-          dueTime: isAllDay ? '' : dueTime,
-          isAllDay,
-          completed: editingTask ? editingTask.completed : false,
-          completedAt: editingTask ? editingTask.completedAt : null,
-          reminderMinutesBefore: reminder,
-        },
-        editingTask?.id
-      );
+      const payload: Omit<Task, 'id'> = {
+        title: trimmed,
+        note: note.trim(),
+        priority,
+        dueDate,
+        dueTime: isAllDay ? '' : dueTime,
+        isAllDay,
+        completed: editingTask ? editingTask.completed : false,
+        completedAt: editingTask ? editingTask.completedAt : null,
+        reminderMinutesBefore: reminder,
+      };
+      if (editingEvent && onConvertEventToTask) {
+        onConvertEventToTask(editingEvent.id, payload);
+      } else {
+        onSaveTask(payload, editingTask?.id);
+      }
     } else {
-      const safeEnd = endDate < startDate ? startDate : endDate;
-      onSaveEvent(
-        {
-          title: trimmed,
-          note: note.trim(),
-          startDate,
-          endDate: safeEnd,
-          isAllDay,
-          startTime: isAllDay ? '' : startTime,
-          endTime: isAllDay ? '' : endTime,
-          color,
-          reminderMinutesBefore: reminder,
-        },
-        editingEvent?.id
-      );
+      const safeStart = startDate || dueDate || getTodayKey();
+      const safeEnd = endDate && endDate >= safeStart ? endDate : safeStart;
+      const payload: Omit<CalendarEvent, 'id'> = {
+        title: trimmed,
+        note: note.trim(),
+        startDate: safeStart,
+        endDate: safeEnd,
+        isAllDay,
+        startTime: isAllDay ? '' : startTime,
+        endTime: isAllDay ? '' : endTime,
+        color,
+        reminderMinutesBefore: reminder,
+      };
+      if (editingTask && onConvertTaskToEvent) {
+        onConvertTaskToEvent(editingTask.id, payload);
+      } else {
+        onSaveEvent(payload, editingEvent?.id);
+      }
     }
     onClose();
   };
@@ -307,33 +316,31 @@ export const ItemModal: React.FC<ItemModalProps> = ({
             </button>
           </div>
 
-          {/* Mode toggle (only when creating new) */}
-          {!isEditing && (
-            <div className="grid grid-cols-2 gap-1.5 mt-3 p-1 rounded-xl bg-white/6 border border-white/8">
-              <button
-                type="button"
-                onClick={() => setMode('task')}
-                className={`py-1.5 rounded-lg text-[0.8rem] font-medium transition ${
-                  mode === 'task'
-                    ? 'bg-white/18 text-white shadow-sm'
-                    : 'text-[#A1A1AA] hover:text-white'
-                }`}
-              >
-                ○ Công việc
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('event')}
-                className={`py-1.5 rounded-lg text-[0.8rem] font-medium transition ${
-                  mode === 'event'
-                    ? 'bg-white/18 text-white shadow-sm'
-                    : 'text-[#A1A1AA] hover:text-white'
-                }`}
-              >
-                | Sự kiện
-              </button>
-            </div>
-          )}
+          {/* Mode toggle (available both when creating and editing to convert Task <-> Event) */}
+          <div className="grid grid-cols-2 gap-1.5 mt-3 p-1 rounded-xl bg-white/6 border border-white/8">
+            <button
+              type="button"
+              onClick={() => setMode('task')}
+              className={`py-1.5 rounded-lg text-[0.8rem] font-medium transition ${
+                mode === 'task'
+                  ? 'bg-white/18 text-white shadow-sm'
+                  : 'text-[#A1A1AA] hover:text-white'
+              }`}
+            >
+              ○ Công việc
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('event')}
+              className={`py-1.5 rounded-lg text-[0.8rem] font-medium transition ${
+                mode === 'event'
+                  ? 'bg-white/18 text-white shadow-sm'
+                  : 'text-[#A1A1AA] hover:text-white'
+              }`}
+            >
+              | Sự kiện
+            </button>
+          </div>
         </div>
 
         {/* Form Body */}

@@ -33,10 +33,12 @@ import {
   formatTimeDisplay,
   getTodayKey,
 } from '../utils/dateUtils';
+import { getLunarDate } from '../utils/vietnameseLunar';
 
 interface VoiceInputSheetProps {
   isOpen: boolean;
   onClose: () => void;
+  showLunar?: boolean;
   onSaveTask: (task: Omit<Task, 'id'>) => void;
   onSaveEvent: (event: Omit<CalendarEvent, 'id'>) => void;
   onOpenDetailedModal: (parsed: ParsedVoiceResult) => void;
@@ -91,7 +93,7 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
 const SAMPLE_PROMPTS = [
   'Nhắc trả lời email lúc 16 giờ hôm nay gấp',
   'Ăn trưa với Minh từ 12 giờ đến 13 giờ thứ Sáu',
-  'Du lịch Đà Nẵng từ 15/12 đến 17/12',
+  'Đi chùa 8 giờ sáng rằm tháng này',
 ];
 
 const PRIORITY_CYCLE: PriorityLevel[] = [
@@ -104,6 +106,7 @@ const PRIORITY_CYCLE: PriorityLevel[] = [
 export const VoiceInputSheet: React.FC<VoiceInputSheetProps> = ({
   isOpen,
   onClose,
+  showLunar = true,
   onSaveTask,
   onSaveEvent,
   onOpenDetailedModal,
@@ -358,13 +361,17 @@ export const VoiceInputSheet: React.FC<VoiceInputSheetProps> = ({
   };
 
   const prioCfg = parsed ? PRIORITY_CONFIG[parsed.priority] : null;
+  const lunarSuffix =
+    showLunar && parsed?.startDate
+      ? ` · ${getLunarDate(parsed.startDate).shortLabel} ÂL`
+      : '';
   const dateChipText = parsed
     ? parsed.startDate
       ? parsed.endDate && parsed.endDate !== parsed.startDate
         ? `${formatShortDate(parsed.startDate)} → ${formatShortDate(parsed.endDate)}`
         : parsed.startDate === getTodayKey()
-          ? `Hôm nay (${formatShortDate(parsed.startDate)})`
-          : formatShortDate(parsed.startDate)
+          ? `Hôm nay (${formatShortDate(parsed.startDate)}${lunarSuffix})`
+          : `${formatShortDate(parsed.startDate)}${lunarSuffix}`
       : 'Chưa gắn ngày'
     : '';
 
