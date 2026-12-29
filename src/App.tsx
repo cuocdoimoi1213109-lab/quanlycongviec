@@ -241,16 +241,23 @@ export default function App() {
           </div>
         )}
 
-        {/* Top Header with 3 Utility Buttons (40x40px): Phone Screen, Bulk Delete, Appearance */}
+        {/* Top Header with Brand Logo + 3 Utility Buttons (40x40px): Phone Screen, Bulk Delete, Appearance */}
         <header className="flex items-center justify-between gap-2 pb-3 px-0.5">
-          <div className="min-w-0">
-            <h1 className="text-[1.24rem] font-bold tracking-tight text-[#F5F5F7] text-legible leading-tight truncate">
-              {headerTitle}
-            </h1>
-            <p className="text-[0.72rem] text-[#E4E4E7]/85 text-legible capitalize tabular-nums mt-0.5 truncate">
-              {formatFullViDate(todayKey)}
-              {appearance.showLunarCalendar ? ` · ${lunarToday.shortLabel} ÂL` : ''} · {incompleteTotal} việc
-            </p>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img
+              src="./icon.svg"
+              alt="Logo Lịch Trình"
+              className="w-9 h-9 rounded-[11px] shadow-md shadow-blue-950/50 border border-white/15 shrink-0"
+            />
+            <div className="min-w-0">
+              <h1 className="text-[1.18rem] font-bold tracking-tight text-[#F5F5F7] text-legible leading-tight truncate">
+                {headerTitle}
+              </h1>
+              <p className="text-[0.7rem] text-[#E4E4E7]/85 text-legible capitalize tabular-nums mt-0.5 truncate">
+                {formatFullViDate(todayKey)}
+                {appearance.showLunarCalendar ? ` · ${lunarToday.shortLabel} ÂL` : ''} · {incompleteTotal} việc
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
