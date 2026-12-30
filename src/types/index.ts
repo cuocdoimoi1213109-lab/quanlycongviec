@@ -8,6 +8,14 @@ export type FontWeightStyleId = 'light' | 'regular' | 'medium';
 export type ScreenDisplayPresetId = 'month_overview' | 'priority_matrix' | 'daily_agenda';
 export type ScreenTargetModeId = 'lock_screen' | 'home_screen';
 export type ScreenProfileId = 'iphone_xs_max' | 'auto' | 'android_tall' | 'compact';
+export type HomeLayoutPositionId = 'top_half' | 'full_page' | 'bottom_half';
+export type VoiceModeId = 'ai' | 'fast' | 'keyboard';
+
+export interface GlossaryEntry {
+  id: string;
+  wrong: string;
+  correct: string;
+}
 
 export interface Task {
   id: string;
@@ -58,7 +66,16 @@ export interface AppearanceSettings {
   screenDisplayPreset: ScreenDisplayPresetId;
   screenTargetMode: ScreenTargetModeId;
   screenProfile: ScreenProfileId;
-  lockScreenOffsetY: number; // -80 to +80 px
+  lockScreenOffsetY: number; // -60 to +60 px
+  lockPreset: ScreenDisplayPresetId;
+  homePreset: ScreenDisplayPresetId;
+  homeLayoutPosition: HomeLayoutPositionId;
+  hideCompletedOnScreen: boolean;
+  showLastUpdatedOnScreen: boolean;
+  showUpdateBanner: boolean;
+  voiceMode: VoiceModeId;
+  geminiApiKey: string;
+  personalGlossary: GlossaryEntry[];
 }
 
 export const PRIORITY_CONFIG: Record<
@@ -139,4 +156,13 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   screenTargetMode: 'lock_screen',
   screenProfile: 'iphone_xs_max',
   lockScreenOffsetY: 0,
+  lockPreset: 'daily_agenda',
+  homePreset: 'month_overview',
+  homeLayoutPosition: 'top_half',
+  hideCompletedOnScreen: true,
+  showLastUpdatedOnScreen: true,
+  showUpdateBanner: true,
+  voiceMode: 'fast',
+  geminiApiKey: '',
+  personalGlossary: [],
 };

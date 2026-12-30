@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   CalendarDays,
   CalendarRange,
@@ -74,6 +74,68 @@ export default function App() {
 
   // Desktop iPhone XS Max Simulator Frame toggle
   const [desktopFrame, setDesktopFrame] = useState(false);
+  const [showScreenUpdatePill, setShowScreenUpdatePill] = useState(false);
+  const screenPillTimerRef = useRef<number | null>(null);
+
+  const triggerScreenUpdatePill = useCallback(() => {
+    if (!appearance.showUpdateBanner) return;
+    if (screenPillTimerRef.current) {
+      window.clearTimeout(screenPillTimerRef.current);
+    }
+    setShowScreenUpdatePill(true);
+    screenPillTimerRef.current = window.setTimeout(() => {
+      setShowScreenUpdatePill(false);
+      screenPillTimerRef.current = null;
+    }, 5000);
+  }, [appearance.showUpdateBanner]);
+
+  const handleToggleTask = useCallback(
+    (taskId: string) => {
+      toggleTask(taskId);
+      triggerScreenUpdatePill();
+    },
+    [toggleTask, triggerScreenUpdatePill]
+  );
+
+  const handleAddTask = useCallback(
+    (task: Omit<Task, 'id'>) => {
+      addTask(task);
+      triggerScreenUpdatePill();
+    },
+    [addTask, triggerScreenUpdatePill]
+  );
+
+  const handleAddEvent = useCallback(
+    (event: Omit<CalendarEvent, 'id'>) => {
+      addEvent(event);
+      triggerScreenUpdatePill();
+    },
+    [addEvent, triggerScreenUpdatePill]
+  );
+
+  const handleDeleteTask = useCallback(
+    (taskId: string) => {
+      deleteTask(taskId);
+      triggerScreenUpdatePill();
+    },
+    [deleteTask, triggerScreenUpdatePill]
+  );
+
+  const handleDeleteEvent = useCallback(
+    (eventId: string) => {
+      deleteEvent(eventId);
+      triggerScreenUpdatePill();
+    },
+    [deleteEvent, triggerScreenUpdatePill]
+  );
+
+  const handleDeleteMany = useCallback(
+    (taskIds: string[], eventIds: string[], label?: string) => {
+      deleteManyItems(taskIds, eventIds, label);
+      triggerScreenUpdatePill();
+    },
+    [deleteManyItems, triggerScreenUpdatePill]
+  );
 
   // Modals & Sheets
   const [isAppearanceOpen, setIsAppearanceOpen] = useState(false);
@@ -146,16 +208,18 @@ export default function App() {
   const handleSaveTask = (taskData: Omit<Task, 'id'>, existingId?: string) => {
     if (existingId && editingTask) {
       updateTask({ ...editingTask, ...taskData, id: existingId });
+      triggerScreenUpdatePill();
     } else {
-      addTask(taskData);
+      handleAddTask(taskData);
     }
   };
 
   const handleSaveEvent = (eventData: Omit<CalendarEvent, 'id'>, existingId?: string) => {
     if (existingId && editingEvent) {
       updateEvent({ ...editingEvent, ...eventData, id: existingId });
+      triggerScreenUpdatePill();
     } else {
-      addEvent(eventData);
+      handleAddEvent(eventData);
     }
   };
 
@@ -165,7 +229,7 @@ export default function App() {
   };
 
   const handleQuickAddQuadrantTask = (title: string, priority: PriorityLevel) => {
-    addTask({
+    handleAddTask({
       title,
       note: '',
       priority,
@@ -317,12 +381,12 @@ export default function App() {
                 events={events}
                 tasks={tasks}
                 showLunar={appearance.showLunarCalendar}
-                onToggleTask={toggleTask}
+                onToggleTask={handleToggleTask}
                 onEditTask={openEditTask}
                 onEditEvent={openEditEvent}
-                onDeleteTask={deleteTask}
-                onDeleteEvent={deleteEvent}
-                onDeleteMany={deleteManyItems}
+                onDeleteTask={handleDeleteTask}
+                onDeleteEvent={handleDeleteEvent}
+                onDeleteMany={handleDeleteMany}
                 onQuickAddForDate={openAddModal}
               />
             </>
@@ -337,7 +401,7 @@ export default function App() {
                 showLunar={appearance.showLunarCalendar}
                 highlightLunarSpecial={appearance.highlightLunarSpecialDays}
                 onJumpToDate={handleJumpToDate}
-                onToggleTask={toggleTask}
+                onToggleTask={handleToggleTask}
                 onEditTask={openEditTask}
               />
               <WeekStrip
@@ -351,7 +415,7 @@ export default function App() {
               />
               <EisenhowerMatrix
                 tasks={tasks}
-                onToggleTask={toggleTask}
+                onToggleTask={handleToggleTask}
                 onEditTask={openEditTask}
                 onOpenQuadrant={setActiveQuadrant}
               />
@@ -378,6 +442,23 @@ export default function App() {
           )}
         </main>
       </div>
+
+      {/* Subtle 5s "Cập nhật màn hình" Pill Banner (hidden when UndoToast is showing) */}
+      {showScreenUpdatePill && !undoSnapshot && (
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 animate-sheet-up">
+          <button
+            type="button"
+            onClick={() => {
+              setShowScreenUpdatePill(false);
+              setIsPhoneStudioOpen(true);
+            }}
+            className="glass-nav rounded-full px-3.5 py-2 border border-indigo-400/40 text-[0.76rem] font-medium text-indigo-100 hover:bg-white/18 flex items-center gap-1.5 shadow-lg transition active:scale-95"
+          >
+            <Smartphone className="w-3.5 h-3.5 text-indigo-300" />
+            <span>Cập nhật màn hình</span>
+          </button>
+        </div>
+      )}
 
       {/* Undo Toast (6s snapshot restore) */}
       <UndoToast snapshot={undoSnapshot} onUndo={performUndo} onDismiss={dismissUndo} />
@@ -485,16 +566,21 @@ export default function App() {
         anchorDate={bulkDeleteAnchor}
         tasks={tasks}
         events={events}
-        onConfirmDelete={deleteManyItems}
+        onConfirmDelete={handleDeleteMany}
       />
 
-      {/* Voice Input Bottom Sheet */}
+      {/* Voice Input Bottom Sheet (3 Modes: AI + Fast + Keyboard) */}
       <VoiceInputSheet
         isOpen={isVoiceOpen}
         onClose={() => setIsVoiceOpen(false)}
         showLunar={appearance.showLunarCalendar}
-        onSaveTask={addTask}
-        onSaveEvent={addEvent}
+        voiceMode={appearance.voiceMode || 'fast'}
+        onChangeVoiceMode={(m) => updateAppearance({ voiceMode: m })}
+        geminiApiKey={appearance.geminiApiKey || ''}
+        personalGlossary={appearance.personalGlossary || []}
+        onOpenApiKeySettings={() => setIsAppearanceOpen(true)}
+        onSaveTask={handleAddTask}
+        onSaveEvent={handleAddEvent}
         onOpenDetailedModal={openDetailedModalFromVoice}
       />
 
@@ -524,9 +610,9 @@ export default function App() {
         editingEvent={editingEvent}
         voicePrefill={voicePrefill}
         onSaveTask={handleSaveTask}
-        onDeleteTask={deleteTask}
+        onDeleteTask={handleDeleteTask}
         onSaveEvent={handleSaveEvent}
-        onDeleteEvent={deleteEvent}
+        onDeleteEvent={handleDeleteEvent}
         onConvertTaskToEvent={convertTaskToEvent}
         onConvertEventToTask={convertEventToTask}
       />
@@ -538,11 +624,11 @@ export default function App() {
         tasks={tasks}
         showLunar={appearance.showLunarCalendar}
         onClose={() => setMonthDetailDate(null)}
-        onToggleTask={toggleTask}
+        onToggleTask={handleToggleTask}
         onEditTask={openEditTask}
         onEditEvent={openEditEvent}
-        onDeleteTask={deleteTask}
-        onDeleteEvent={deleteEvent}
+        onDeleteTask={handleDeleteTask}
+        onDeleteEvent={handleDeleteEvent}
         onAddForDate={openAddModal}
       />
 
@@ -551,10 +637,10 @@ export default function App() {
         priority={activeQuadrant}
         tasks={tasks}
         onClose={() => setActiveQuadrant(null)}
-        onToggleTask={toggleTask}
+        onToggleTask={handleToggleTask}
         onEditTask={openEditTask}
-        onDeleteTask={deleteTask}
-        onDeleteMany={deleteManyItems}
+        onDeleteTask={handleDeleteTask}
+        onDeleteMany={handleDeleteMany}
         onQuickAddTask={handleQuickAddQuadrantTask}
       />
     </div>

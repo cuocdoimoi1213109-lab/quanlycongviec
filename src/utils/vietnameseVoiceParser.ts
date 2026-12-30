@@ -1,6 +1,157 @@
-import { EVENT_COLORS, PriorityLevel } from '../types';
+import { EVENT_COLORS, GlossaryEntry, PriorityLevel } from '../types';
 import { addDays, getMondayIndex, pad2, toDateKey } from './dateUtils';
 import { resolveUpcomingLunarToSolar } from './vietnameseLunar';
+
+/** Apply user's Personal Glossary replacements (case-insensitive) */
+export function applyPersonalGlossary(text: string, glossary: GlossaryEntry[] = []): string {
+  let out = text;
+  for (const item of glossary) {
+    const w = item.wrong.trim();
+    const c = item.correct.trim();
+    if (!w || !c) continue;
+    const escaped = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    out = out.replace(new RegExp(escaped, 'gi'), c);
+  }
+  return out;
+}
+
+const VI_ONES: Record<string, number> = {
+  không: 0,
+  linh: 0,
+  lẻ: 0,
+  một: 1,
+  mốt: 1,
+  hai: 2,
+  ba: 3,
+  bốn: 4,
+  tư: 4,
+  năm: 5,
+  lăm: 5,
+  nhăm: 5,
+  sáu: 6,
+  bảy: 7,
+  bẩy: 7,
+  tám: 8,
+  chín: 9,
+};
+
+function parseVietnameseNumberWords(phrase: string): number | null {
+  const tokens = phrase.toLowerCase().trim().split(/\s+/);
+  if (tokens.length === 0) return null;
+
+  // "mười" -> 10, "mười một" -> 11, "mười lăm" -> 15
+  if (tokens[0] === 'mười') {
+    if (tokens.length === 1) return 10;
+    if (tokens.length === 2 && tokens[1] in VI_ONES) {
+      return 10 + VI_ONES[tokens[1]];
+    }
+    return null;
+  }
+
+  // "hai mươi" -> 20, "hai mươi lăm" -> 25, "hai lăm" -> 25, "ba mươi" -> 30, "năm mươi chín" -> 59
+  if (tokens[0] in VI_ONES && VI_ONES[tokens[0]] >= 2 && VI_ONES[tokens[0]] <= 5) {
+    const tens = VI_ONES[tokens[0]] * 10;
+    if (tokens.length === 2 && tokens[1] === 'mươi') return tens;
+    if (tokens.length === 3 && tokens[1] === 'mươi' && tokens[2] in VI_ONES) {
+      return tens + VI_ONES[tokens[2]];
+    }
+    if (tokens.length === 2 && tokens[1] in VI_ONES && tokens[1] !== 'một') {
+      return tens + VI_ONES[tokens[1]];
+    }
+  }
+
+  // Single digit word (0..9)
+  if (tokens.length === 1 && tokens[0] in VI_ONES) {
+    return VI_ONES[tokens[0]];
+  }
+  return null;
+}
+
+const VI_NUM_WORD_PATTERN =
+  '(?:(?:hai|ba|bốn|năm)\\s+mươi(?:\\s+(?:mốt|hai|ba|bốn|tư|năm|lăm|sáu|bảy|bẩy|tám|chín))?|mười(?:\\s+(?:một|hai|ba|bốn|tư|năm|lăm|sáu|bảy|bẩy|tám|chín))?|(?:hai|ba|bốn|năm)\\s+(?:mốt|lăm)|không|một|hai|ba|bốn|năm|sáu|bảy|bẩy|tám|chín)';
+
+/**
+ * Step 1 + Step 2 pre-normalization before regex extraction:
+ * - Personal glossary
+ * - Fuzzy mishearing corrections for Vietnamese Speech Recognition
+ * - Vietnamese spoken numbers (1..59) in date/time/reminder contexts -> digits
+ */
+export function normalizeVietnameseVoiceText(
+  input: string,
+  glossary: GlossaryEntry[] = []
+): string {
+  let text = ` ${applyPersonalGlossary(input, glossary)} `;
+
+  // Fuzzy mishearing corrections (Unicode-safe boundaries, never ASCII \b)
+  text = text
+    .replace(/(\s)thứ\s+(?:tự|từ)(?=\s|[.,!?]|$)/gi, '$1thứ tư')
+    .replace(/(\s)ngài\s+mai(?=\s|[.,!?]|$)/gi, '$1ngày mai')
+    .replace(/(\s)cả\s+ngài(?=\s|[.,!?]|$)/gi, '$1cả ngày')
+    .replace(/(\s)(giờ)\s+(?:rười|dưỡi|lưỡi)(?=\s|[.,!?]|$)/gi, '$1$2 rưỡi')
+    .replace(/(\s)(\d{1,2})\s+(?:rười|dưỡi|lưỡi)(?=\s|[.,!?]|$)/gi, '$1$2 rưỡi')
+    .replace(/(\s)(\d{1,2})\s+(?:dơ|giơ)(?=\s|[.,!?]|$)/gi, '$1$2 giờ')
+    .replace(/(\s)(giờ)\s+kem\s+(\d{1,2})(?=\s|[.,!?]|$)/gi, '$1$2 kém $3')
+    .replace(/(\s)cẩn\s+cấp(?=\s|[.,!?]|$)/gi, '$1khẩn cấp')
+    .replace(/(\s)rất\s+gặp(?=\s|[.,!?]|$)/gi, '$1rất gấp')
+    .replace(/(\s)quan\s+trọng\s+và\s+gặp(?=\s|[.,!?]|$)/gi, '$1quan trọng và gấp')
+    .replace(/(\s)đề\s+sau(?=\s|[.,!?]|$)/gi, '$1để sau');
+
+  // Convert Vietnamese number words in time/date/minute contexts:
+  // 1) "<num> giờ" / "<num> rưỡi" / "<num> phút" / "<num> tiếng"
+  text = text.replace(
+    new RegExp(`(\\s)(${VI_NUM_WORD_PATTERN})\\s+(giờ|rưỡi|phút|tiếng)(?=\\s|[.,!?]|$)`, 'gi'),
+    (full, sp: string, numPhrase: string, unit: string) => {
+      const n = parseVietnameseNumberWords(numPhrase);
+      return n !== null ? `${sp}${n} ${unit}` : full;
+    }
+  );
+
+  // 2) "giờ <num>" or "giờ kém <num>" (minutes after giờ)
+  text = text.replace(
+    new RegExp(`(\\s)(giờ(?:\\s+kém)?)\\s+(${VI_NUM_WORD_PATTERN})(?=\\s|[.,!?]|$)`, 'gi'),
+    (full, sp: string, prefix: string, numPhrase: string) => {
+      const n = parseVietnameseNumberWords(numPhrase);
+      return n !== null ? `${sp}${prefix} ${n}` : full;
+    }
+  );
+
+  // 3) "ngày <num>" / "mùng <num>" / "tháng <num>"
+  text = text.replace(
+    new RegExp(`(\\s)(ngày|mùng|mồng|tháng|thg)\\s+(${VI_NUM_WORD_PATTERN})(?=\\s|[.,!?]|$)`, 'gi'),
+    (full, sp: string, prefix: string, numPhrase: string) => {
+      // Preserve "ngày mốt" (the day after tomorrow!)
+      if (prefix.toLowerCase() === 'ngày' && numPhrase.toLowerCase().trim() === 'mốt') {
+        return full;
+      }
+      const n = parseVietnameseNumberWords(numPhrase);
+      return n !== null ? `${sp}${prefix} ${n}` : full;
+    }
+  );
+
+  return text.trim();
+}
+
+/** Pick the best transcript alternative from SpeechRecognition alternatives (maxAlternatives=3) */
+export function pickBestVietnameseAlternative(alternatives: string[]): string {
+  if (alternatives.length <= 1) return alternatives[0] || '';
+  const score = (s: string) => {
+    let pts = 0;
+    if (/(?:giờ|rưỡi|kém|hôm nay|ngày mai|thứ\s*[2-7]|chủ nhật|tháng|âm lịch|rằm|phút)/i.test(s)) pts += 3;
+    if (/(?:gấp|quan trọng|khẩn cấp|để sau|nhắc)/i.test(s)) pts += 2;
+    if (/\d/.test(s)) pts += 1;
+    return pts;
+  };
+  let best = alternatives[0];
+  let bestScore = score(best);
+  for (let i = 1; i < alternatives.length; i++) {
+    const sc = score(alternatives[i]);
+    if (sc > bestScore) {
+      best = alternatives[i];
+      bestScore = sc;
+    }
+  }
+  return best;
+}
 
 export interface ParsedVoiceResult {
   rawText: string;
@@ -153,12 +304,14 @@ function parseSingleTimeExpr(
 
 export function parseVietnameseVoiceInput(
   input: string,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  glossary: GlossaryEntry[] = []
 ): ParsedVoiceResult {
   const rawText = input.trim();
+  const normalizedInput = normalizeVietnameseVoiceText(rawText, glossary);
   const todayKey = toDateKey(referenceDate);
 
-  let working = ` ${rawText} `;
+  let working = ` ${normalizedInput} `;
   let kind: 'task' | 'event' = 'task';
   let priority: PriorityLevel = 'important';
   let hasExplicitPriority = false;

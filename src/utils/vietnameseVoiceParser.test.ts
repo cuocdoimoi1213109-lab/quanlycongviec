@@ -110,6 +110,37 @@ const cases: { name: string; input: string; check: (r: ReturnType<typeof parseVi
       assert.equal(r.startDate, '2027-01-30'); // 23/12/2026 ÂL
     },
   },
+  {
+    name: 'Spoken numbers: Chạy bộ sáu giờ rưỡi tối ngài mai rất gặp',
+    input: 'Chạy bộ sáu giờ rưỡi tối ngài mai rất gặp',
+    check: (r) => {
+      assert.equal(r.kind, 'task');
+      assert.equal(r.title, 'Chạy bộ');
+      assert.equal(r.startDate, '2026-12-16');
+      assert.equal(r.startTime, '18:30');
+      assert.equal(r.priority, 'urgent_important');
+    },
+  },
+  {
+    name: 'Spoken numbers: Họp mười bốn giờ mười lăm ngày hai mươi tháng mười hai nhắc trước ba mươi phút',
+    input: 'Họp mười bốn giờ mười lăm ngày hai mươi tháng mười hai nhắc trước ba mươi phút',
+    check: (r) => {
+      assert.equal(r.title, 'Họp');
+      assert.equal(r.startDate, '2026-12-20');
+      assert.equal(r.startTime, '14:15');
+      assert.equal(r.reminderMinutesBefore, 30);
+    },
+  },
+  {
+    name: 'Fuzzy: Gọi khách thứ tự 8 giờ rười cẩn cấp',
+    input: 'Gọi khách thứ tự 8 giờ rười cẩn cấp',
+    check: (r) => {
+      assert.equal(r.title, 'Gọi khách');
+      assert.equal(r.startDate, '2026-12-16'); // Wednesday after Tuesday 15/12
+      assert.equal(r.startTime, '08:30');
+      assert.equal(r.priority, 'urgent_important');
+    },
+  },
 ];
 
 let passed = 0;

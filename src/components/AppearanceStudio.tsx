@@ -2,13 +2,19 @@ import React, { useRef, useState } from 'react';
 import {
   Bell,
   BellOff,
+  BookA,
   Check,
   ChevronDown,
   ChevronUp,
+  Eye,
+  EyeOff,
   ImagePlus,
+  KeyRound,
   Moon,
   Palette,
+  Plus,
   RotateCcw,
+  Smartphone,
   Sparkles,
   Trash2,
   Type,
@@ -21,6 +27,7 @@ import {
   FontWeightStyleId,
 } from '../types';
 import { WALLPAPER_PRESETS } from '../utils/wallpaperStorage';
+import { testGeminiApiKey } from '../utils/aiVoiceService';
 
 interface AppearanceStudioProps {
   isOpen: boolean;
@@ -101,9 +108,45 @@ export const AppearanceStudio: React.FC<AppearanceStudioProps> = ({
   const [activeSection, setActiveSection] = useState<'wallpaper' | 'typography' | 'data'>('wallpaper');
   const [isPeeking, setIsPeeking] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [showApiKey, setShowApiKey] = useState(false);
+  const [testingKey, setTestingKey] = useState(false);
+  const [keyTestResult, setKeyTestResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [glossaryWrong, setGlossaryWrong] = useState('');
+  const [glossaryCorrect, setGlossaryCorrect] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
+
+  const handleTestKey = async () => {
+    setTestingKey(true);
+    setKeyTestResult(null);
+    const res = await testGeminiApiKey(appearance.geminiApiKey);
+    setKeyTestResult(res);
+    setTestingKey(false);
+  };
+
+  const handleAddGlossary = (e: React.FormEvent) => {
+    e.preventDefault();
+    const w = glossaryWrong.trim();
+    const c = glossaryCorrect.trim();
+    if (!w || !c) return;
+    const entry = {
+      id: `gl-${Date.now()}`,
+      wrong: w,
+      correct: c,
+    };
+    onUpdate({
+      personalGlossary: [entry, ...(appearance.personalGlossary || [])],
+    });
+    setGlossaryWrong('');
+    setGlossaryCorrect('');
+  };
+
+  const handleRemoveGlossary = (id: string) => {
+    onUpdate({
+      personalGlossary: (appearance.personalGlossary || []).filter((g) => g.id !== id),
+    });
+  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return;
@@ -604,6 +647,169 @@ export const AppearanceStudio: React.FC<AppearanceStudioProps> = ({
                         }`}
                       />
                     </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Screen Update Pill Banner Toggle */}
+              <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5 flex items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-300 shrink-0 mt-0.5">
+                    <Smartphone className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-[0.84rem] font-semibold text-[#F5F5F7]">
+                      Nhắc “Cập nhật màn hình”
+                    </div>
+                    <p className="text-[0.72rem] text-[#A1A1AA] mt-0.5">
+                      Hiện nút pill nhỏ 5 giây sau khi thêm/sửa/tick việc để xuất nhanh ảnh màn hình mới.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onUpdate({ showUpdateBanner: !appearance.showUpdateBanner })}
+                  className={`w-11 h-6 rounded-full p-0.5 transition shrink-0 ${
+                    appearance.showUpdateBanner ? 'bg-blue-500' : 'bg-white/15'
+                  }`}
+                >
+                  <span
+                    className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                      appearance.showUpdateBanner ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* Gemini API Key for Smart AI Voice */}
+              <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5 space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-blue-500/18 border border-blue-400/30 flex items-center justify-center text-blue-300 shrink-0">
+                    <KeyRound className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-[0.84rem] font-semibold text-[#F5F5F7]">
+                      Khóa Gemini API (Ghi âm AI siêu chuẩn)
+                    </div>
+                    <p className="text-[0.7rem] text-[#A1A1AA]">
+                      Lưu cục bộ trên máy. Lấy miễn phí tại{' '}
+                      <a
+                        href="https://aistudio.google.com/apikey"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-blue-300 underline"
+                      >
+                        Google AI Studio
+                      </a>{' '}
+                      → Create API key.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <div className="relative flex-1">
+                    <input
+                      type={showApiKey ? 'text' : 'password'}
+                      value={appearance.geminiApiKey || ''}
+                      onChange={(e) => {
+                        onUpdate({ geminiApiKey: e.target.value });
+                        setKeyTestResult(null);
+                      }}
+                      placeholder="AIzaSy..."
+                      className="w-full rounded-xl bg-white/8 border border-white/12 pl-3 pr-9 py-2 text-[16px] text-[#F5F5F7] placeholder-[#A1A1AA]/60 focus:outline-none focus:border-blue-400/60"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowApiKey((v) => !v)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-[#A1A1AA] hover:text-white p-1"
+                      aria-label="Hiện/ẩn khóa API"
+                    >
+                      {showApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={testingKey || !appearance.geminiApiKey?.trim()}
+                    onClick={handleTestKey}
+                    className="px-3 py-2.5 rounded-xl bg-blue-500/25 hover:bg-blue-500/35 border border-blue-400/40 text-blue-100 text-[0.74rem] font-medium shrink-0 transition disabled:opacity-45"
+                  >
+                    {testingKey ? 'Đang thử...' : 'Kiểm tra'}
+                  </button>
+                </div>
+
+                {keyTestResult && (
+                  <p
+                    className={`text-[0.72rem] ${
+                      keyTestResult.ok ? 'text-emerald-300' : 'text-rose-300'
+                    }`}
+                  >
+                    {keyTestResult.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Personal Glossary */}
+              <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5 space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-300 shrink-0">
+                    <BookA className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-[0.84rem] font-semibold text-[#F5F5F7]">
+                      Từ điển sửa lỗi giọng nói cá nhân
+                    </div>
+                    <p className="text-[0.7rem] text-[#A1A1AA]">
+                      Tự động thay thế tên riêng, địa điểm hay từ chuyên ngành bị nghe nhầm.
+                    </p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleAddGlossary} className="grid grid-cols-[1fr_1fr_auto] gap-1.5">
+                  <input
+                    type="text"
+                    value={glossaryWrong}
+                    onChange={(e) => setGlossaryWrong(e.target.value)}
+                    placeholder="Nghe nhầm"
+                    className="rounded-xl bg-white/8 border border-white/12 px-2.5 py-1.5 text-[16px] text-[#F5F5F7] placeholder-[#A1A1AA]/60 focus:outline-none focus:border-blue-400/60 min-w-0"
+                  />
+                  <input
+                    type="text"
+                    value={glossaryCorrect}
+                    onChange={(e) => setGlossaryCorrect(e.target.value)}
+                    placeholder="Từ đúng"
+                    className="rounded-xl bg-white/8 border border-white/12 px-2.5 py-1.5 text-[16px] text-[#F5F5F7] placeholder-[#A1A1AA]/60 focus:outline-none focus:border-blue-400/60 min-w-0"
+                  />
+                  <button
+                    type="submit"
+                    className="w-10 h-10 rounded-xl bg-blue-500/25 hover:bg-blue-500/35 border border-blue-400/40 text-blue-100 flex items-center justify-center shrink-0 transition"
+                    aria-label="Thêm cặp từ"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </form>
+
+                {(appearance.personalGlossary || []).length > 0 && (
+                  <div className="space-y-1.5 pt-1 max-h-32 overflow-y-auto no-scrollbar">
+                    {appearance.personalGlossary.map((g) => (
+                      <div
+                        key={g.id}
+                        className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/8 text-[0.74rem]"
+                      >
+                        <span className="truncate text-[#E4E4E7]">
+                          <span className="text-rose-300/90 line-through">{g.wrong}</span>
+                          <span className="mx-1.5 text-[#A1A1AA]">→</span>
+                          <span className="text-emerald-300 font-medium">{g.correct}</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveGlossary(g.id)}
+                          className="text-[#A1A1AA] hover:text-rose-300 p-0.5 shrink-0"
+                          aria-label="Xóa từ điển"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
